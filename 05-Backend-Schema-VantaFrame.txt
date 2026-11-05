@@ -1,0 +1,697 @@
+DOCUMENT 05  /  06
+
+Backend Schema & Data Model
+
+MongoDB collections, relationships, validation rules, indexes and example document shapes.
+
+VANTAFRAME CREATIVE STUDIO   |   AI-Powered Advertising. Visual Content. Creative Growth.
+
+Project
+
+VantaFrame Creative Studio – Agency Website & CMS
+
+Document set
+
+PRD • TRD • App Flow • UI/UX Brief • Backend Schema • Implementation Plan
+
+Version / date
+
+1.0  |  03 November 2026
+
+Status
+
+Proposed baseline for design and implementation
+
+Primary stack
+
+Next.js App Router + TypeScript + MongoDB Atlas
+
+1. Data modelling principles
+
+MongoDB stores structured content and metadata. Original image/video binaries live in Cloudinary, not in MongoDB documents.
+
+Use references for independently managed entities (projects, categories, media, leads, users) and bounded embedded arrays for small ordered sub-items (deliverables, media variants, FAQ items where appropriate).
+
+Use ObjectId identifiers internally and stable slugs for public URLs.
+
+All content documents include createdAt, updatedAt, createdBy, updatedBy and soft-delete/archive fields where appropriate.
+
+Public responses are DTOs with an allowlisted field set. Never return admin notes, private lead details, upload signatures or auth collection data.
+
+Use schema validation at request boundaries and database model boundaries; do not accept MongoDB operators or arbitrary filters from the browser.
+
+2. Collection overview
+
+Collection
+
+Purpose
+
+Key relationships
+
+Better Auth-managed collections
+
+Users, accounts, sessions, verifications and 2FA-related auth records.
+
+Managed by Better Auth MongoDB adapter; do not duplicate auth credential storage in app models.
+
+services
+
+Agency service pages.
+
+Related portfolio project IDs.
+
+portfolioCategories
+
+Content type taxonomy: AI ads, product ads, coaching edits, real estate, social creatives, etc.
+
+Referenced by portfolioProjects.
+
+industries
+
+Industry taxonomy.
+
+Referenced by portfolioProjects.
+
+portfolioProjects
+
+Published/draft portfolio entries and case studies.
+
+References services, categories, industries and mediaAssets.
+
+mediaAssets
+
+Cloudinary media metadata and usage lifecycle.
+
+Referenced by projects, services, testimonials, social creatives and site settings.
+
+leads
+
+Public enquiry records and internal follow-up metadata.
+
+Optional assignedTo reference to an admin user.
+
+testimonials
+
+Approved customer quotes.
+
+Optional project/service references; attribution consent.
+
+faqs
+
+Question/answer content.
+
+Optional service reference or global scope.
+
+teamMembers
+
+Optional public team profiles.
+
+Optional mediaAsset avatar reference.
+
+siteSettings
+
+Singleton-like site configuration.
+
+Logo, social links, contact info, homepage featured project refs.
+
+auditLogs
+
+Append-only security and CMS activity.
+
+Actor user reference; target entity ID/type.
+
+3. Shared conventions
+
+Common fields (where applicable):
+
+_id: ObjectId
+
+createdAt: Date
+
+updatedAt: Date
+
+createdBy: ObjectId (admin user)
+
+updatedBy: ObjectId (admin user)
+
+status: draft | published | archived (entity-specific variants allowed)
+
+isDeleted: boolean (default false)
+
+deletedAt: Date | null
+
+version: number (optional optimistic concurrency field)
+
+Use UTC timestamps in MongoDB. Render dates in the visitor/admin locale. Do not store date strings when a real Date value is appropriate.
+
+4. Detailed collection definitions
+
+4.1 services
+
+{
+
+  _id: ObjectId,
+
+  name: String,                 // required, max 90
+
+  slug: String,                 // required, lowercase, unique
+
+  shortDescription: String,     // required, max 220
+
+  description: String,          // sanitized rich text or structured blocks
+
+  audience: [String],
+
+  deliverables: [{ title: String, description: String, sortOrder: Number }],
+
+  processSteps: [{ title: String, description: String, sortOrder: Number }],
+
+  coverMediaId: ObjectId | null,
+
+  relatedProjectIds: [ObjectId],
+
+  faqIds: [ObjectId],
+
+  iconKey: String | null,       // allowlisted icon identifier, not arbitrary HTML
+
+  status: 'draft' | 'published' | 'archived',
+
+  sortOrder: Number,
+
+  seo: { title: String, description: String, ogMediaId: ObjectId | null },
+
+  createdAt: Date, updatedAt: Date, createdBy: ObjectId, updatedBy: ObjectId
+
+}
+
+Indexes: unique slug; status + sortOrder; status + updatedAt. Only published services appear in public navigation and service pages.
+
+4.2 portfolioCategories and industries
+
+// portfolioCategories
+
+{
+
+  _id: ObjectId,
+
+  name: String,                 // e.g. Product Ads
+
+  slug: String,                 // unique
+
+  key: String,                  // enum-like stable key
+
+  description: String | null,
+
+  sortOrder: Number,
+
+  status: 'active' | 'archived',
+
+  createdAt: Date, updatedAt: Date
+
+}
+
+ 
+
+// industries
+
+{
+
+  _id: ObjectId,
+
+  name: String,                 // e.g. Real Estate
+
+  slug: String,                 // unique
+
+  sortOrder: Number,
+
+  status: 'active' | 'archived',
+
+  createdAt: Date, updatedAt: Date
+
+}
+
+Do not hard-delete a category or industry while projects reference it. Archive it or require admins to reassign affected records first.
+
+4.3 portfolioProjects
+
+{
+
+  _id: ObjectId,
+
+  title: String,                // required, max 120
+
+  slug: String,                 // required, unique
+
+  excerpt: String,              // required, max 240
+
+  description: String,          // sanitized structured blocks / safe rich text
+
+  contentType: 'ai_ad' | 'product_ad' | 'coach_edit' |
+
+               'consultant_edit' | 'real_estate_tour' |
+
+               'social_creative' | 'general_video' | 'other',
+
+  categoryIds: [ObjectId],
+
+  industryIds: [ObjectId],
+
+  serviceIds: [ObjectId],
+
+  mediaItems: [{
+
+    mediaAssetId: ObjectId,
+
+    role: 'hero' | 'gallery' | 'before' | 'after' | 'thumbnail',
+
+    label: String | null,
+
+    aspectRatio: '9:16' | '1:1' | '4:5' | '16:9' | 'other',
+
+    sortOrder: Number
+
+  }],
+
+  posterMediaId: ObjectId | null,
+
+  platformTags: [String],       // Instagram, TikTok, YouTube, Meta Ads, etc.
+
+  deliverables: [String],
+
+  clientDisplayName: String | null,
+
+  isClientApproved: Boolean,
+
+  results: [{ label: String, value: String, evidenceNote: String }],
+
+  isFeatured: Boolean,
+
+  status: 'draft' | 'scheduled' | 'published' | 'archived',
+
+  scheduledAt: Date | null,
+
+  publishedAt: Date | null,
+
+  seo: { title: String, description: String, ogMediaId: ObjectId | null },
+
+  createdAt: Date, updatedAt: Date, createdBy: ObjectId, updatedBy: ObjectId,
+
+  isDeleted: Boolean, deletedAt: Date | null
+
+}
+
+Indexes: unique slug; status + publishedAt descending; isFeatured + status + publishedAt; contentType + status + publishedAt; categoryIds + status; industryIds + status; serviceIds + status; updatedAt descending. For large arrays, review index sizes and query patterns before adding every multikey index.
+
+Publishing rule  Public query must filter status = published, publishedAt <= now, isDeleted != true, and return only public DTO fields. Results and client names appear only when approved and evidenced.
+
+4.4 mediaAssets
+
+{
+
+  _id: ObjectId,
+
+  provider: 'cloudinary',
+
+  providerAssetId: String,      // Cloudinary asset_id
+
+  publicId: String,             // Cloudinary public_id
+
+  secureUrl: String,
+
+  resourceType: 'image' | 'video' | 'raw',
+
+  format: String,
+
+  bytes: Number,
+
+  width: Number | null,
+
+  height: Number | null,
+
+  durationSeconds: Number | null,
+
+  posterUrl: String | null,
+
+  altText: String,
+
+  caption: String | null,
+
+  folder: String,
+
+  uploadStatus: 'processing' | 'ready' | 'failed',
+
+  usageRefs: [{ entityType: String, entityId: ObjectId }],
+
+  uploadedBy: ObjectId,
+
+  uploadedAt: Date,
+
+  status: 'active' | 'archived' | 'deleted',
+
+  createdAt: Date, updatedAt: Date
+
+}
+
+Indexes: unique providerAssetId; publicId; resourceType + status; uploadedAt descending. Do not use a unique index on publicId if provider configuration allows public ID reuse; providerAssetId is the durable unique identity.
+
+4.5 leads
+
+{
+
+  _id: ObjectId,
+
+  name: String,                 // required
+
+  email: String,                // required, normalized lowercase
+
+  company: String | null,
+
+  serviceInterest: String,      // stable service key or ObjectId
+
+  projectType: String | null,
+
+  budgetRange: String | null,
+
+  timeline: String | null,
+
+  message: String,              // max length configured, e.g. 5000
+
+  source: String,               // website, landing page, referral
+
+  sourcePath: String | null,
+
+  campaign: { utmSource: String, utmMedium: String, utmCampaign: String },
+
+  consent: { accepted: Boolean, acceptedAt: Date },
+
+  status: 'new' | 'reviewing' | 'qualified' | 'proposal_sent' |
+
+          'won' | 'lost' | 'spam' | 'archived',
+
+  assignedTo: ObjectId | null,
+
+  internalNotes: [{ body: String, createdBy: ObjectId, createdAt: Date }],
+
+  lastContactedAt: Date | null,
+
+  createdAt: Date, updatedAt: Date
+
+}
+
+Indexes: status + createdAt descending; email + createdAt descending; assignedTo + status; serviceInterest + createdAt. Public users can create a lead but cannot read or enumerate leads. Keep internalNotes out of all public DTOs.
+
+4.6 social creative representation
+
+Represent social media posts and ad creatives through portfolioProjects with contentType = social_creative or through a dedicated socialCreatives collection only if the workflow later needs platform-specific scheduling, versioning or campaign analytics. For MVP, a shared portfolio model reduces duplicated CRUD logic while still allowing image-only and video creatives.
+
+// Optional dedicated collection if separation is required later
+
+{
+
+  _id: ObjectId,
+
+  title: String,
+
+  campaignName: String | null,
+
+  platform: 'instagram' | 'facebook' | 'tiktok' | 'youtube' | 'linkedin' | 'other',
+
+  placement: 'feed' | 'story' | 'reel' | 'display' | 'other',
+
+  mediaAssetIds: [ObjectId],
+
+  caption: String | null,
+
+  serviceIds: [ObjectId],
+
+  status: 'draft' | 'published' | 'archived',
+
+  publishedAt: Date | null,
+
+  createdAt: Date, updatedAt: Date
+
+}
+
+4.7 testimonials, FAQs, teamMembers
+
+// testimonials
+
+{ _id: ObjectId, name: String, role: String | null, company: String | null,
+
+  quote: String, avatarMediaId: ObjectId | null, relatedProjectId: ObjectId | null,
+
+  consentConfirmed: Boolean, approvedBy: ObjectId | null,
+
+  status: 'draft' | 'published' | 'archived', sortOrder: Number,
+
+  createdAt: Date, updatedAt: Date }
+
+ 
+
+// faqs
+
+{ _id: ObjectId, question: String, answer: String,
+
+  scope: 'global' | 'service', serviceId: ObjectId | null,
+
+  status: 'draft' | 'published' | 'archived', sortOrder: Number,
+
+  createdAt: Date, updatedAt: Date }
+
+ 
+
+// teamMembers (optional)
+
+{ _id: ObjectId, name: String, role: String, bio: String,
+
+  avatarMediaId: ObjectId | null, socialLinks: [{ label: String, url: String }],
+
+  status: 'draft' | 'published' | 'archived', sortOrder: Number,
+
+  createdAt: Date, updatedAt: Date }
+
+4.8 siteSettings
+
+{
+
+  _id: 'global',                // singleton key
+
+  brandName: String,
+
+  tagline: String,
+
+  logoMediaId: ObjectId | null,
+
+  faviconMediaId: ObjectId | null,
+
+  contactEmail: String,
+
+  phone: String | null,
+
+  locationLabel: String | null,
+
+  socialLinks: [{ platform: String, url: String, isVisible: Boolean }],
+
+  headerNavigation: [{ label: String, href: String, sortOrder: Number }],
+
+  footerGroups: [{ title: String, links: [{ label: String, href: String }] }],
+
+  homepage: { heroTitle: String, heroBody: String, featuredProjectIds: [ObjectId],
+
+              showreelMediaId: ObjectId | null, featuredServiceIds: [ObjectId] },
+
+  defaultSeo: { title: String, description: String, ogMediaId: ObjectId | null },
+
+  updatedAt: Date, updatedBy: ObjectId
+
+}
+
+Only one global settings document is allowed. Add validation so external links must use allowed URL protocols (https/mailto/tel where appropriate).
+
+4.9 auditLogs
+
+{
+
+  _id: ObjectId,
+
+  actorUserId: ObjectId | null,
+
+  actorRole: String | null,
+
+  action: String,              // e.g. portfolio.publish, user.suspend, auth.login_failed
+
+  entityType: String | null,
+
+  entityId: ObjectId | null,
+
+  outcome: 'success' | 'failure',
+
+  requestId: String | null,
+
+  ipHashOrTruncated: String | null,
+
+  userAgentSummary: String | null,
+
+  metadata: Object,            // allowlisted, non-sensitive fields only
+
+  createdAt: Date
+
+}
+
+Audit log writes should be append-only for normal application roles. The dashboard exposes read-only search/filter. Define retention and access policy; never store raw passwords, cookies, session IDs, MFA seeds or secret upload signatures.
+
+5. Auth-managed collections
+
+Better Auth owns its user, session, account, verification and MFA-related collections according to the installed version and plugin configuration. Use the official MongoDB adapter and generated/current schema expectations. Do not hand-roll a second password table. If a custom role profile is needed, extend the auth user safely or maintain a separate AdminProfile keyed by auth user ID; keep role mapping server-only and audited.
+
+6. Validation rules
+
+Field / group
+
+Validation
+
+Names / titles
+
+Trim whitespace, reject empty values, enforce documented max lengths; normalize slugs to lowercase kebab-case.
+
+Slug
+
+Unique index; validate allowed characters; reserve system route names such as admin, api, services and work.
+
+URLs
+
+Parse with URL; allow https by default, plus mailto/tel only in specific contact fields; reject javascript: and data:.
+
+Rich text
+
+Prefer structured content blocks. If HTML is unavoidable, sanitize server-side with a maintained allowlist sanitizer.
+
+IDs
+
+Validate ObjectId format and verify referenced record exists and is in an allowed state.
+
+Media
+
+Verify provider metadata, resource type, byte size, dimensions/duration and folder ownership server-side.
+
+Lead form
+
+Normalize email; cap message length; rate-limit; validate consent; strip unexpected fields.
+
+Status transitions
+
+Use explicit allowlisted transitions, not arbitrary status assignment by any role.
+
+7. Query patterns
+
+// Public featured work (illustrative Mongoose query)
+
+PortfolioProject.find({
+
+  status: 'published',
+
+  isDeleted: { $ne: true },
+
+  publishedAt: { $lte: new Date() },
+
+  isFeatured: true,
+
+})
+
+.select('title slug excerpt contentType categoryIds industryIds posterMediaId publishedAt')
+
+.sort({ publishedAt: -1 })
+
+.limit(6)
+
+.lean();
+
+ 
+
+// Admin leads: server constructs filters from allowlisted query parameters
+
+Lead.find({ status: { $in: allowedStatuses }, ...safeFilters })
+
+.sort({ createdAt: -1 })
+
+.skip(offset)
+
+.limit(pageSize)
+
+.select('-internalNotes'); // fetch notes only in a separately authorized detail query
+
+Never allow clients to submit raw MongoDB query objects, sort objects, projection fields or update operators. Build them from validated allowlisted parameters.
+
+8. Data lifecycle and retention
+
+Leads: define a retention period and deletion/anonymization procedure aligned with privacy policy and business needs.
+
+Media: archive first; hard-delete from Cloudinary only after reference checks and an explicit authorized action.
+
+Projects/services: soft-delete or archive so accidental removal is recoverable; public queries must always exclude deleted/unpublished records.
+
+Audit logs: retain according to security and business policy; do not permit normal admins to edit or delete logs.
+
+Backups: set retention, verify restore and document who can access/export production data.
+
+9. Example published project document
+
+{
+
+  "title": "Premium Skincare Product Film",
+
+  "slug": "premium-skincare-product-film",
+
+  "excerpt": "A short-form product ad built around texture, detail and product benefits.",
+
+  "contentType": "product_ad",
+
+  "categoryIds": ["<ObjectId: product-ads>"],
+
+  "industryIds": ["<ObjectId: ecommerce>", "<ObjectId: consumer-products>"],
+
+  "serviceIds": ["<ObjectId: product-ads-service>", "<ObjectId: ai-ads-service>"],
+
+  "mediaItems": [{
+
+    "mediaAssetId": "<ObjectId: cloudinary-video>",
+
+    "role": "hero",
+
+    "label": "Vertical product ad",
+
+    "aspectRatio": "9:16",
+
+    "sortOrder": 0
+
+  }],
+
+  "isFeatured": true,
+
+  "status": "published",
+
+  "publishedAt": "2026-11-03T12:00:00.000Z",
+
+  "isClientApproved": false,
+
+  "results": []
+
+}
+
+This is an illustrative schema example, not a claim that this is a real client project. Production portfolio content must be approved and accurately labelled.
+
+10. Schema implementation checklist
+
+1. Create shared TypeScript types and Zod input/output schemas.
+
+2. Implement Mongoose models with timestamps, indexes, validation and safe serialization.
+
+3. Configure Better Auth collections separately through its official MongoDB adapter.
+
+4. Add seed script for initial services, categories, industries and singleton site settings; seed no fabricated testimonials or case-study results.
+
+5. Add migration/index setup scripts and verify indexes on staging.
+
+6. Add repository/service functions that return public DTOs or admin-safe DTOs.
+
+7. Add tests for slug uniqueness, status visibility, reference integrity, authorization and deletion protections.

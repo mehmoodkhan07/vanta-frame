@@ -1,0 +1,339 @@
+DOCUMENT 04  /  06
+
+UI/UX Design Brief
+
+Visual direction, design system, responsive layouts, interaction patterns and accessibility.
+
+VANTAFRAME CREATIVE STUDIO   |   AI-Powered Advertising. Visual Content. Creative Growth.
+
+Project
+
+VantaFrame Creative Studio – Agency Website & CMS
+
+Document set
+
+PRD • TRD • App Flow • UI/UX Brief • Backend Schema • Implementation Plan
+
+Version / date
+
+1.0  |  03 November 2026
+
+Status
+
+Proposed baseline for design and implementation
+
+Primary stack
+
+Next.js App Router + TypeScript + MongoDB Atlas
+
+1. Design objective
+
+Create a premium, cinematic and modern creative-agency experience that feels like a studio with strong visual craft—not a generic SaaS template. The site should make the agency’s work the centre of attention, communicate service specialism quickly and turn relevant visitors into qualified enquiries. The admin dashboard should use a calmer, dense and highly usable visual language.
+
+2. Brand direction
+
+Recommended brand  VantaFrame Creative Studio — “AI-Powered Advertising. Visual Content. Creative Growth.” Working name; confirm domain, handles and trademark before launch.
+
+Personality: confident, inventive, precise, modern, collaborative and commercially aware.
+
+Voice: clear and direct; explain outcomes and deliverables without exaggerated promises or invented performance results.
+
+Visual metaphor: frames, light, motion, editorial grids, camera-inspired crops and layered creative canvases.
+
+Avoid: generic neon cyberpunk, excessive glassmorphism, template-looking gradients, noisy particle backgrounds, unreadable all-caps copy and animation that blocks content.
+
+3. Colour palette and theme
+
+Token
+
+Suggested value
+
+Usage
+
+Ink / background
+
+#0B1020
+
+Dark hero panels, footer and cinematic showcase sections.
+
+Surface dark
+
+#141C2E
+
+Dark cards and contrast panels.
+
+Surface light
+
+#F5F7FC
+
+Main content canvas on light sections.
+
+Primary text
+
+#111827
+
+Headings and primary copy on light surfaces.
+
+Inverse text
+
+#F8FAFF
+
+Text on dark surfaces.
+
+Electric blue
+
+#5878FF
+
+Primary CTA, links, focus, selected chips and highlights.
+
+Cyan accent
+
+#35C7D5
+
+Small accent or data/visual detail; use sparingly.
+
+Muted text
+
+#69758A
+
+Secondary copy and metadata.
+
+Border
+
+#E2E8F0 / #273248
+
+Subtle separation, depending on surface.
+
+Success / warning / error
+
+Accessible semantic tokens
+
+Status feedback only; never colour alone as the meaning carrier.
+
+Default public experience: predominantly light editorial canvas with dark cinematic hero/showreel and selected dark sections. Admin: neutral light surface with dark navigation and blue primary actions. Provide a consistent dark theme only if it can be maintained accessibly; it is not required for MVP.
+
+4. Typography
+
+Role
+
+Recommended direction
+
+Rules
+
+Display / hero
+
+Space Grotesk or a similar geometric sans
+
+Bold, compact line-height, short line lengths; use responsive clamp sizing.
+
+Body / UI
+
+Inter or Geist Sans
+
+Readable, neutral, consistent across public and admin surfaces.
+
+Metadata
+
+Body family, medium weight
+
+Use for category labels, dates, video duration and project tags.
+
+Numerals
+
+Tabular numerals where appropriate
+
+Useful for admin metrics and lead counts.
+
+Load fonts with next/font where possible to reduce layout shift and avoid external font requests during rendering.
+
+5. Layout and composition
+
+Use a 12-column desktop grid, max content width around 1200–1320px, and generous vertical spacing between homepage sections.
+
+Build a reusable responsive container and spacing scale. Avoid arbitrary per-page padding values.
+
+Use editorial asymmetry in the public portfolio (large featured frame plus smaller supporting cards) while maintaining predictable reading order.
+
+Use square/landscape thumbnails according to content; video cards should preserve intended aspect ratio and must not crop important subjects unexpectedly.
+
+Use consistent radius tokens (e.g. 12–20px for cards, 999px for pills) and subtle shadows only when they improve hierarchy.
+
+6. Signature design moments
+
+6.1 Hero: “The Frame Lab”
+
+Large, direct headline describing creative ads and editing for brands, experts and property teams.
+
+Primary CTA: “Start a Project”; secondary CTA: “Explore Our Work”.
+
+One high-quality showreel or layered portfolio composition in a responsive frame. Use a poster image for initial render and load video after user intent or when appropriate.
+
+Optional 3D accent: a rotating abstract camera aperture / floating frame stack / product-stage cube built with React Three Fiber. Keep it lightweight, non-blocking and decorative; never place navigation or core text inside the 3D canvas.
+
+On mobile, replace heavy 3D with a static poster or simpler CSS composition. Respect prefers-reduced-motion.
+
+6.2 “Choose your frame” service selector
+
+Present services as distinct cards with a clear audience, one-line value proposition, small visual preview and a link. The cards should not all look identical: vary image crop/layout subtly while keeping consistent typography and interaction states.
+
+6.3 Portfolio reel / work wall
+
+Feature one or two lead projects in larger cards, followed by a responsive grid for the rest.
+
+Use visible category pills (AI Ad, Product Film, Coach Edit, Home Tour, Social Creative).
+
+Include video play affordance only when playback is available; otherwise use a poster image and a link to detail.
+
+On detail pages, show the creative first, then concise context, service tags, deliverables and the next related project.
+
+6.4 “From raw to ready” comparison
+
+Optional interactive before/after slider for editing examples, only when the agency has permission to show both source and final footage. Provide a keyboard-operable alternative or static side-by-side comparison.
+
+7. Page-level wireframe guidance
+
+Page
+
+Visual order
+
+Notes
+
+Home
+
+Header → Hero → Featured services → Selected work → Process → Proof/FAQ → CTA → Footer
+
+Fast understanding in first screen; work visible early; CTA repeated naturally.
+
+Services index
+
+Intro → Service card grid → Process → FAQs → CTA
+
+Use service-specific imagery; avoid overly long blocks of copy.
+
+Service detail
+
+Breadcrumb → Service hero → Deliverables → Relevant work → Process → FAQs → CTA
+
+Preselect service in contact form when arriving from this page.
+
+Work index
+
+Intro → Filter bar → Featured project → Responsive work grid → Load more
+
+Filters are clear and accessible; show active filter and result count.
+
+Project detail
+
+Breadcrumb → Video/image hero → Summary → Deliverables/tags → Related work → CTA
+
+Avoid fabricated metrics; show outcomes only when supported by approved client data.
+
+About
+
+Brand statement → Why this studio → Process → Team (if populated) → CTA
+
+Do not force placeholder team profiles.
+
+Contact
+
+Short introduction → Brief form → Contact alternatives → Privacy reassurance
+
+Form should feel easy; use sensible optional fields and clear error/success states.
+
+Admin
+
+Sidebar → Topbar → Page title/actions → Filters/table/cards → Drawer/modal forms
+
+Optimize task completion over marketing visuals.
+
+8. Responsive behaviour
+
+Breakpoint intent
+
+Layout behaviour
+
+Small mobile (360–430px)
+
+Single column; compact nav drawer; stack CTAs where needed; cards full-width; form inputs full-width; filters scroll or open as a sheet.
+
+Large mobile / tablet (431–900px)
+
+Two-column card grids when space allows; hero media below copy or carefully stacked; sidebars collapse.
+
+Laptop (901–1280px)
+
+Two/three-column grids; desktop header; portfolio featured layout; admin sidebar can remain expanded.
+
+Wide desktop (1281px+)
+
+Constrain text width; use larger editorial grid and more whitespace; never stretch paragraphs across the entire monitor.
+
+9. Motion and interaction
+
+Use motion for clear hierarchy: subtle entrance, hover lift, filter transitions, drawer transitions and media reveal. Avoid constant movement.
+
+Use short transitions (roughly 150–300ms) for UI and longer transitions only for hero/showreel moments; keep motion interruptible.
+
+No autoplay audio. If hero video auto-plays silently, provide controls and a static fallback. Prefer click-to-play on mobile.
+
+Buttons must have default, hover, focus-visible, active, disabled and loading states.
+
+Forms must show inline validation, field labels, helpful error text, submitting state and success confirmation.
+
+Use skeletons only where loading is genuinely asynchronous; provide empty states that guide the next action.
+
+10. Admin dashboard visual system
+
+Persistent left sidebar on desktop with grouped navigation: Overview, Content, Leads, Site, Administration.
+
+Topbar includes current section, quick-create button, account menu and session/security entry point.
+
+Data tables support search, filters, sort, pagination, row actions and clear empty/loading/error states.
+
+Create/edit content in a dedicated page or wide side panel; avoid tiny modal forms for long project metadata.
+
+Media picker shows poster thumbnails, media type, dimensions/duration and usage state.
+
+Destructive actions require a confirmation step that names the item and explains what happens; block unsafe deletion when an asset is in use.
+
+Use clear status badges for Draft, Published, Scheduled, Archived and Failed; ensure each label remains understandable without colour.
+
+11. Accessibility requirements
+
+Target WCAG 2.2 AA. Verify contrast for text, controls, icons and focus states.
+
+All actions must be keyboard-accessible with logical tab order, visible focus and no keyboard traps.
+
+Use semantic landmarks, one clear H1 per page, descriptive button/link labels and accessible form error associations.
+
+Videos require meaningful poster alt text and captions/subtitles when supplied; do not use decorative thumbnails as the only text explanation.
+
+Provide reduced-motion behaviour; avoid flashing or motion that can trigger discomfort.
+
+Test with screen reader basics and browser zoom at 200%.
+
+12. Content and asset direction
+
+Use real agency-created samples or clearly labelled concept/spec work; never present speculative work as a paid client result.
+
+Use strong video posters and compressed image variants; crop imagery intentionally around product/property/person focal points.
+
+Keep text concise and outcome-led. Explain exactly what the customer receives, not vague “360-degree solutions”.
+
+Use consistent project metadata: title, service, industry, platform/format, role/deliverables and optional approved result.
+
+13. UI acceptance checklist
+
+1. Homepage communicates the agency’s offer and primary CTA within the first viewport on desktop and mobile.
+
+2. All public pages have responsive layouts without horizontal overflow at 360px.
+
+3. Portfolio filters, media playback and contact form work by keyboard and touch.
+
+4. No core content is hidden inside hover-only interactions or 3D canvas.
+
+5. All UI controls have focus, disabled, loading and error states.
+
+6. Admin visual system is consistent across all CRUD modules and handles empty/loading/error states.
+
+7. Reduced-motion preference is respected; no audio autoplay.

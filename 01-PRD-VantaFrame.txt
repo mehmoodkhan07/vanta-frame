@@ -1,0 +1,427 @@
+DOCUMENT 01  /  06
+
+Product Requirements Document (PRD)
+
+What the agency website must do, for whom, and how success will be measured.
+
+VANTAFRAME CREATIVE STUDIO   |   AI-Powered Advertising. Visual Content. Creative Growth.
+
+Project
+
+VantaFrame Creative Studio – Agency Website & CMS
+
+Document set
+
+PRD • TRD • App Flow • UI/UX Brief • Backend Schema • Implementation Plan
+
+Version / date
+
+1.0  |  03 November 2026
+
+Status
+
+Proposed baseline for design and implementation
+
+Primary stack
+
+Next.js App Router + TypeScript + MongoDB Atlas
+
+1. Executive summary
+
+VantaFrame Creative Studio is a premium creative-services agency offering AI-assisted advertising, product advertising, short-form and long-form video editing, social media creative production, and real-estate/property-tour video editing. The website is both a sales platform and a living portfolio. Public-facing content must be fetched from MongoDB so that work published in the private admin dashboard appears on the website without a code deployment.
+
+The product consists of two connected experiences: (1) a polished, responsive public marketing website for prospects and (2) a protected content-management dashboard for the agency team. Both are delivered from one Next.js application and share a MongoDB-backed content layer.
+
+Product principle  The public website is the presentation layer; the admin dashboard is the source of truth for services, portfolio media, social creatives, testimonials, leads and site content.
+
+2. Business goals and success measures
+
+Goal
+
+Success measure / initial target
+
+Generate qualified enquiries
+
+Contact/brief form is easy to complete; track submitted leads and qualified-lead rate. Set numeric targets after the first 30 days of analytics.
+
+Show proof of creative capability
+
+Visitors can filter portfolio by service and industry; all published items have a clear title, category, thumbnail and usable media playback.
+
+Make publishing independent of developers
+
+An authorized editor can create, edit, preview, publish, unpublish and archive portfolio items from the admin dashboard.
+
+Keep public content current
+
+Published database changes appear on the public site within the agreed cache-revalidation window (target: under 60 seconds).
+
+Build trust and credibility
+
+Clear service descriptions, process, real examples, transparent enquiry path, testimonials only when approved, and clear company contact details.
+
+Protect agency operations
+
+No public admin registration; MFA for privileged accounts; every protected mutation is authorized on the server and auditable.
+
+3. Target audiences and needs
+
+Audience
+
+Primary need
+
+Relevant content / conversion
+
+Coaches & consultants
+
+Consistent, professional video editing for authority-building content.
+
+Talking-head edits, podcast clips, captions, hooks, reels, content repurposing; request a quote.
+
+E-commerce & product brands
+
+Ads that explain product value and create attention.
+
+Product ads, AI-assisted ad concepts, product demonstrations, UGC-style edits and static creatives; submit product brief.
+
+Real-estate agents & developers
+
+Property videos that make spaces easy to understand and feel desirable.
+
+Property walkthroughs, home-tour edits, listing reels, vertical and horizontal versions; submit property brief.
+
+Businesses / marketing teams
+
+Ongoing social media visuals and campaign content.
+
+Social posts, ad creatives, campaign packages, monthly content support; request a discovery call.
+
+Agency team / administrators
+
+Publish work and maintain the site without code.
+
+Secure admin CMS, media library, content CRUD, lead management, publishing controls and audit history.
+
+4. Services and content taxonomy
+
+Services must be editable in the admin dashboard. Each service has its own public detail page and may be connected to relevant portfolio projects.
+
+Service key
+
+Public service name
+
+Scope examples
+
+ai-advertising
+
+AI-Powered Ad Creative
+
+AI-assisted concepts, generated scenes/visuals, ad variations, product storytelling and final editing. Disclose AI use where relevant and never imply fabricated client results.
+
+product-ads
+
+Product Ads & Commercial Videos
+
+Product demos, hero videos, feature-led ads, product photography/graphics, marketplace and paid-social variations.
+
+coach-consultant-editing
+
+Video Editing for Coaches & Consultants
+
+Talking-head edits, reels/shorts, podcast clips, subtitles, clean cuts, branded graphics, long-to-short repurposing.
+
+real-estate-video
+
+Real Estate & Home Tour Videos
+
+Property walkthroughs, home-tour edits, listing videos, cinematic sequences, agent intro clips and vertical social cuts.
+
+social-media-creatives
+
+Social Media Posts & Ad Creatives
+
+Static posts, carousels, story graphics, campaign banners and image-based advertisements.
+
+general-video-editing
+
+Video Editing & Content Repurposing
+
+YouTube edits, short-form packages, motion graphics, captions, transitions and platform-specific exports.
+
+Portfolio categories should be independent of services so one project can be tagged across multiple services and industries. Initial industry tags: Coaching, Consulting, E-commerce, Consumer Products, Real Estate, Hospitality, Fitness, Education, SaaS and Other.
+
+5. Public website requirements
+
+5.1 Information architecture
+
+Route
+
+Purpose and key content
+
+/
+
+Home: strong positioning, hero showreel, primary CTA, service overview, selected work, process, proof/testimonials, FAQs and contact CTA.
+
+/services
+
+Service directory with service cards, short benefit statements and links to details.
+
+/services/[slug]
+
+Individual service detail: audience, deliverables, workflow, relevant work, FAQs and enquiry CTA.
+
+/work
+
+Filterable portfolio with categories for AI ads, product ads, coach/consultant edits, real-estate/home tours and social creatives.
+
+/work/[slug]
+
+Project detail/case study: summary, media gallery, service/industry tags, deliverables and optional verified outcomes.
+
+/about
+
+Agency positioning, values, approach, team profiles (optional), and production workflow.
+
+/contact
+
+Contact form and project brief form with service, budget range, timeline and message fields.
+
+/privacy
+
+Privacy policy and data-handling explanation.
+
+/terms
+
+Terms of service / website terms, reviewed before launch.
+
+/not-found
+
+Helpful branded 404 page with navigation back to services and work.
+
+5.2 Homepage modules
+
+Hero: A clear headline, concise supporting statement, primary “Start a Project” CTA, secondary “Explore Our Work” CTA, and a restrained motion/showreel visual.
+
+Service grid: At least five editable service cards; each links to its service page.
+
+Featured work: Only published and featured projects; never hard-code examples in the frontend.
+
+Showreel: One selected video or curated media sequence, with poster image, captions/accessible label and reduced-motion fallback.
+
+Process: Discover → Plan → Create → Review → Deliver. Copy editable through site settings or a CMS content collection.
+
+Social proof: Approved testimonials or client quotes only. If none are approved, omit the section rather than showing placeholder endorsements.
+
+Final CTA: Contact form link and clear contact details sourced from site settings.
+
+5.3 Portfolio and media behaviour
+
+Portfolio filters: content type/service, industry and optional format. Filters must be URL-addressable where practical and usable on mobile.
+
+Project cards use an optimized poster/thumbnail. Do not download full videos merely to render a grid.
+
+Video detail pages support playback with responsive sizing, captions/subtitles where provided, controls and a poster fallback.
+
+Images support responsive derivatives, alt text and accessible lightbox behaviour.
+
+Only items with status = published and a valid publishedAt are public. Draft, scheduled, archived and soft-deleted content must never leak through public queries.
+
+If a project has multiple formats (9:16, 1:1, 16:9), show them as labelled variants inside the project rather than creating confusing duplicate projects unless the editor chooses separate entries.
+
+6. Admin dashboard requirements
+
+6.1 Dashboard overview
+
+Overview cards: published projects, draft projects, active services, new leads and leads awaiting response.
+
+Recent activity list: content created/updated/published and lead status changes, based on audit events.
+
+Quick actions: Add Portfolio Item, Upload Media, Add Service and View New Leads.
+
+All metrics must be derived from MongoDB queries and must respect the current admin role.
+
+6.2 Core CRUD modules
+
+Module
+
+Create / read / update / delete scope
+
+Important controls
+
+Portfolio projects
+
+Create, view, edit, preview, publish, unpublish, archive and soft-delete projects.
+
+Title, slug, summary, body, service tags, industry, media, poster, featured flag, status, SEO and publish date.
+
+Media library
+
+Upload, search, filter, view metadata, attach/detach and archive/delete assets.
+
+Cloudinary asset/public IDs, type, dimensions, duration, file size, alt text, uploader and usage references.
+
+Services
+
+Create, edit, reorder, publish/unpublish and archive service pages.
+
+Name, slug, descriptions, deliverables, process, cover media, related work, FAQ and SEO.
+
+Social creatives
+
+Manage image posts, carousels, story graphics and ad creatives.
+
+Platform/placement, image sequence, campaign, caption/context, service tags and publication status.
+
+Categories & tags
+
+Manage portfolio content types, industries and tags.
+
+Prevent deleting a category that is in use; require reassignment or archive.
+
+Leads / enquiries
+
+View, filter, assign, update status, add private notes and archive leads.
+
+Never expose lead records or internal notes publicly; do not store payment-card data.
+
+Testimonials / FAQs
+
+Create, edit, reorder, approve, publish and archive.
+
+Testimonials require permission/approval and an attribution consent flag.
+
+Site settings
+
+Edit logo, company name, contact links, social links, navigation, footer, SEO defaults and homepage feature selections.
+
+Validate URLs; protect owner-only settings; keep a change history.
+
+Admin users
+
+Invite, suspend, change role and revoke sessions for team members.
+
+Owner-only; no public sign-up; enforce MFA for all privileged users.
+
+Audit log
+
+Read-only searchable record of security and content changes.
+
+Record actor, action, entity, timestamp, request correlation ID and safe metadata.
+
+6.3 Publishing workflow
+
+1. Editor creates a draft and enters required metadata.
+
+2. Editor uploads media using a server-signed Cloudinary upload flow.
+
+3. The server verifies the resulting asset metadata and saves a MediaAsset record in MongoDB.
+
+4. Editor selects poster/thumbnail, alt text, service tags, industry, SEO fields and visibility settings.
+
+5. Preview renders the same layout as the public page but requires an authorized admin session.
+
+6. On publish, the server validates required fields, writes publishedAt, saves the status transition and records an audit event.
+
+7. The server revalidates the relevant public route/tag so the website displays the new data promptly.
+
+7. Contact and lead capture
+
+Form fields: name, email, company/brand (optional), service interest, project type, budget range (optional), desired timeline, project details and consent checkbox.
+
+Validate on both client and server. Server validation is authoritative.
+
+Apply bot protection (honeypot plus rate limits; add a CAPTCHA/Turnstile challenge when abuse is detected or operationally justified).
+
+Create a Lead document with status = new and source = website. Show a helpful success message without exposing internal identifiers.
+
+Send an acknowledgement to the prospect and an internal notification to the agency using a transactional email provider. Email failure must not erase a successfully saved lead.
+
+Admin can update statuses: new, reviewing, qualified, proposal_sent, won, lost, spam, archived.
+
+8. Authentication, authorization and security requirements
+
+Security boundary  “Impossible to hack” is not a valid acceptance criterion. The target is defence in depth, secure defaults, monitored access and tested recovery; security must be reviewed before production.
+
+No public admin registration. The first owner account is provisioned through a one-time secure bootstrap process; subsequent accounts are invite-only.
+
+Require TOTP-based MFA for owner, admin and editor accounts. Provide one-time backup codes and a secure recovery procedure.
+
+Use server-managed sessions in Secure, HttpOnly, SameSite cookies; never store session tokens in localStorage or sessionStorage.
+
+Every admin page, Server Action and API Route Handler must verify the session and permission on the server. Hiding a button is not authorization.
+
+Use least-privilege roles: owner, admin and editor. Owner-only actions include user/role administration and critical security settings.
+
+Rate-limit login, password reset, invitation, upload-signature and public enquiry endpoints. Add lockout/throttling and monitoring for repeated failures.
+
+Use CSRF protection for state-changing requests, secure headers/CSP, input validation, output encoding and sanitization of any rich text.
+
+Keep secrets only in deployment environment variables / secret manager. Never commit .env files or expose server secrets to NEXT_PUBLIC variables.
+
+Log security events and admin mutations, but never log passwords, raw session tokens, MFA secrets or full sensitive form payloads.
+
+9. Non-functional requirements
+
+Area
+
+Requirement
+
+Responsive design
+
+Usable at 360px mobile width, common tablets, laptops and wide desktop displays; no horizontal overflow.
+
+Accessibility
+
+Aim for WCAG 2.2 AA: keyboard navigation, visible focus, semantic headings, accessible forms, contrast and reduced-motion support.
+
+Performance
+
+Optimize images and video posters; lazy-load below-the-fold media; avoid autoplay with sound; monitor Core Web Vitals.
+
+SEO
+
+Server-render public pages; unique titles/descriptions, canonical URLs, Open Graph, sitemap.xml, robots.txt and valid structured data.
+
+Reliability
+
+Handle empty states, missing media, provider outages and email failures gracefully; add error monitoring and health checks.
+
+Maintainability
+
+Typed domain models, reusable components, centralized validation, service layer and documented environment configuration.
+
+Privacy
+
+Collect only information needed to reply to enquiries; define retention and deletion procedures; disclose analytics/cookies used.
+
+Scalability
+
+Paginate CMS lists, index filter fields and avoid fetching all portfolio media or records on every request.
+
+10. MVP exclusions and later enhancements
+
+MVP excludes customer accounts, online payments, automated project delivery, client proofing portals and multi-tenant workspaces.
+
+Later candidates: client portal with review links, campaign performance reporting, quote/proposal builder, multilingual content, scheduled social publishing, CRM integration and content approval workflows.
+
+3D visuals are a visual enhancement, not a dependency for core navigation, forms or content rendering.
+
+11. Acceptance criteria
+
+1. Public services and portfolio are fetched from MongoDB; creating and publishing a new project in admin makes it appear publicly after successful revalidation.
+
+2. All portfolio content types can represent video and image work, including AI ads, product ads, coaching/consultant edits, real-estate/home tours and social creatives.
+
+3. Admin CRUD supports create, read, update, publish/unpublish, archive and safe deletion for the defined modules.
+
+4. Draft and unpublished media is not publicly accessible through website queries or public APIs.
+
+5. An unauthenticated visitor cannot open protected dashboard pages or perform protected mutations.
+
+6. An authenticated user without the required permission receives 403 for disallowed mutations even when calling the endpoint directly.
+
+7. MFA is enforced for privileged accounts and sessions can be revoked server-side.
+
+8. Contact form submissions are validated, rate-limited, stored in MongoDB and visible in admin; email outages do not lose the lead.
+
+9. Critical paths pass responsive, accessibility, security and browser tests before launch.

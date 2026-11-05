@@ -1,0 +1,455 @@
+DOCUMENT 02  /  06
+
+Technical Requirements Document (TRD)
+
+Technology choices, architecture boundaries, security controls and operational standards.
+
+VANTAFRAME CREATIVE STUDIO   |   AI-Powered Advertising. Visual Content. Creative Growth.
+
+Project
+
+VantaFrame Creative Studio – Agency Website & CMS
+
+Document set
+
+PRD • TRD • App Flow • UI/UX Brief • Backend Schema • Implementation Plan
+
+Version / date
+
+1.0  |  03 November 2026
+
+Status
+
+Proposed baseline for design and implementation
+
+Primary stack
+
+Next.js App Router + TypeScript + MongoDB Atlas
+
+1. Architecture decision summary
+
+Layer
+
+Decision
+
+Reason
+
+Web framework
+
+Next.js App Router + React + TypeScript
+
+One application for public pages, server-rendered content, admin UI and server endpoints.
+
+Runtime
+
+Node.js Active LTS at project kickoff; exact version pinned
+
+Stable production runtime and reproducible local/CI/deployment behaviour.
+
+Styling / components
+
+Tailwind CSS + shadcn/ui primitives + Lucide icons
+
+Fast, consistent, accessible component foundations with full design control.
+
+Motion
+
+Motion for React (current stable package) with reduced-motion support
+
+Controlled transitions and refined interaction without making animation a dependency.
+
+Database
+
+MongoDB Atlas + Mongoose for domain/content models
+
+Flexible content structures, managed backups, indexes and familiar TypeScript modelling.
+
+Authentication
+
+Better Auth + MongoDB adapter; invite-only admin accounts; TOTP 2FA
+
+Managed auth/session lifecycle and MFA rather than a hand-built password/session system.
+
+Media
+
+Cloudinary for image/video storage, transformations and delivery
+
+CDN delivery, poster/thumbnail generation and signed production uploads.
+
+Validation
+
+Zod at every untrusted boundary
+
+Shared typed schemas for forms, API requests and environment configuration.
+
+Email
+
+Transactional email provider (e.g., Resend) behind an email service module
+
+Lead acknowledgements, invitations and password recovery without coupling business logic to one vendor.
+
+Hosting
+
+Vercel or equivalent Next.js-capable platform
+
+Managed deployment, environment separation, TLS and route-level performance.
+
+Monitoring
+
+Sentry or equivalent + structured platform logs
+
+Error visibility, release tracking and safe operational diagnostics.
+
+2. System context
+
+Visitor browser ──HTTPS──> Next.js public website ──read-only published queries──> MongoDB Atlas
+
+Admin browser   ──HTTPS──> Next.js protected dashboard
+
+                                  │
+
+                                  ├── Better Auth: sessions, MFA, invitation and user identity
+
+                                  ├── Authorization/DAL: permission checks for every mutation
+
+                                  ├── Mongoose domain layer: projects, services, media metadata, leads
+
+                                  ├── Cloudinary: signed upload + image/video CDN delivery
+
+                                  ├── Email provider: lead acknowledgements and admin notifications
+
+                                  └── Monitoring/logging: errors, security events and audit trail
+
+The browser never receives MongoDB credentials, Cloudinary API secret, email-provider keys or privileged server configuration. Public queries return only published, explicitly selected fields through DTOs.
+
+3. Application structure
+
+src/
+
+  app/
+
+    (site)/                  # public routes and layouts
+
+      page.tsx
+
+      services/               # service directory + [slug]
+
+      work/                   # portfolio + [slug]
+
+      about/ contact/ privacy/ terms/
+
+    (admin)/admin/            # protected CMS routes
+
+      login/ dashboard/ work/ media/ services/ leads/
+
+      categories/ testimonials/ faqs/ settings/ users/ audit/
+
+    api/
+
+      auth/[...all]/          # Better Auth handler
+
+      upload/sign/            # authenticated upload signature endpoint
+
+      contact/               # public, rate-limited lead endpoint
+
+      revalidate/            # authenticated internal revalidation endpoint if needed
+
+  components/
+
+    site/ admin/ ui/ media/ forms/
+
+  lib/
+
+    auth/                     # Better Auth configuration and session helpers
+
+    db/                       # MongoDB connection and Mongoose models
+
+    dal/                      # data-access and authorization layer
+
+    permissions/              # role and permission policy
+
+    validation/               # Zod schemas
+
+    cloudinary/               # signed upload and asset verification
+
+    email/                    # provider abstraction and templates
+
+    seo/                      # metadata and structured data helpers
+
+    security/                 # rate limits, headers, CSRF helpers
+
+    utils/
+
+  types/
+
+  middleware.ts               # coarse routing/redirect checks only; not final authorization
+
+Keep route components thin. Put database work in server-only repository/service functions, validation in shared schemas, and role checks in a central authorization layer. Do not import server-only modules into client components.
+
+4. Rendering, data and cache strategy
+
+Use React Server Components for public pages and read-heavy admin pages wherever practical. Add “use client” only for interactions such as filters, menus, upload widgets and rich editors.
+
+Public pages should query only records where status = published, publishedAt <= now, and isDeleted != true. Use explicit DTO mapping; never serialize full Mongoose documents or private fields to the browser.
+
+Use server-side pagination and filtering for the admin CMS. Public portfolio can use pagination or cursor-based “load more” for larger collections.
+
+After create/update/publish/unpublish, call revalidatePath and/or revalidateTag for affected public pages. Define a short fallback revalidation interval for resilient freshness.
+
+Do not rely on middleware/Proxy alone for authorization. It may redirect unauthenticated users early, but the DAL/API must verify the session and permission again.
+
+5. Database and data-access strategy
+
+MongoDB Atlas is the production database. Use separate development, staging and production databases/projects or isolated credentials.
+
+Mongoose models own agency content collections. Better Auth uses its documented MongoDB adapter collections for users, accounts, sessions, verifications and plugin-managed MFA data.
+
+Use one shared connection strategy per service boundary and reuse connections across warm serverless invocations; avoid opening a new connection per request.
+
+Add explicit indexes for slug uniqueness, status/publishedAt, category/service/industry filters, lead status/createdAt and audit timestamps.
+
+Use transactions only where supported by the selected Atlas topology and needed for consistency. Design publishing and media cleanup to be retry-safe.
+
+Use schema validation at three levels: Zod request schemas, Mongoose model validation and MongoDB collection validators for critical fields where appropriate.
+
+6. Authentication and authorization
+
+6.1 Authentication baseline
+
+Use Better Auth with its official MongoDB adapter. Enable email/password or another controlled sign-in method; no public account creation.
+
+Require verified email before an invited user can activate the account. Enforce TOTP MFA for every privileged admin role; backup codes must be stored/handled according to provider guidance.
+
+Use database-backed sessions, short idle timeout and an absolute session lifetime. Recommended initial policy: 30-minute idle timeout and 12-hour absolute timeout, subject to agency workflow/security review.
+
+Use Secure, HttpOnly and SameSite cookies, TLS-only production, session invalidation on logout, and revocation when an account is suspended or role changes.
+
+Password reset and invitation links must be single-use, time-limited and rate-limited. Avoid user enumeration in auth responses.
+
+6.2 Authorization policy
+
+Role
+
+Allowed capabilities
+
+Restricted capabilities
+
+Owner
+
+All CMS functions, user invitations/roles, critical settings, audit log, session revocation and recovery administration.
+
+No bypass of audit/security controls; sensitive actions must be logged.
+
+Admin
+
+Manage services, portfolio, media, categories, leads, testimonials, FAQs and most site settings.
+
+Cannot create another owner, change owner identity, disable mandatory MFA or erase audit logs.
+
+Editor
+
+Create/edit drafts, upload approved media, preview and manage assigned CMS content.
+
+Cannot manage users, security settings, secrets or audit records; publishing may be permission-gated.
+
+Use explicit permissions (e.g., portfolio:create, portfolio:publish, media:delete, leads:update, settings:manage, users:manage) rather than broad “isAdmin” checks. Every server action and route handler must call an authorization function close to the data mutation.
+
+7. Media upload and delivery
+
+7.1 Upload sequence
+
+1. Admin signs in and passes server-side session + role verification.
+
+2. Browser requests an upload signature for a specific resource type and permitted folder.
+
+3. Server validates role, file intent, allowed formats, maximum byte size, upload folder and signed parameters; then creates a time-limited Cloudinary signature.
+
+4. Browser uploads directly to Cloudinary using the signed configuration. The Cloudinary API secret remains server-only.
+
+5. After upload, server verifies asset ownership/account, public ID/folder, resource type, format, dimensions, byte size and duration before creating MediaAsset metadata in MongoDB.
+
+6. Content editor attaches the MediaAsset record to a draft project or social creative. Public delivery uses Cloudinary secure URLs/transformations.
+
+7.2 Media policy
+
+Allowlist formats (initial suggestion): JPG, PNG, WebP, AVIF for images; MP4 (H.264) and MOV where provider processing supports it for video. Confirm actual format support and playback behaviour during implementation.
+
+Initial size limits should be configurable, e.g. image 20 MB and video 500 MB, then tuned against Cloudinary plan and actual production needs.
+
+Generate/choose poster images for videos, preserve original asset IDs, and store width/height/duration/format/bytes for responsive rendering.
+
+Use signed uploads for production admin flows. Do not ship unrestricted unsigned upload presets in the public client.
+
+Before deleting an asset, query references. Block deletion while used by published or draft content unless the admin deliberately replaces/detaches it.
+
+If an upload succeeds but database persistence fails, queue or log an orphan-cleanup task; cleanup must not delete a referenced asset.
+
+8. API / server-action conventions
+
+Operation
+
+Suggested endpoint / action
+
+Access control
+
+Authentication
+
+/api/auth/* (Better Auth handler)
+
+Provider-controlled; invite-only configuration; rate-limited.
+
+Public lead submit
+
+POST /api/contact
+
+Anonymous allowed; strict validation, origin/CSRF policy, bot mitigation and rate limiting.
+
+Create upload signature
+
+POST /api/upload/sign
+
+Authenticated; permission media:upload; validate every parameter.
+
+Projects CRUD
+
+Server Actions or /api/admin/projects
+
+Authenticated; permission per operation; validate body and entity ownership.
+
+Services CRUD
+
+Server Actions or /api/admin/services
+
+Authenticated; services permissions.
+
+Lead update
+
+Server Actions or /api/admin/leads/[id]
+
+Authenticated; leads:update; internal notes never sent to public.
+
+Public portfolio read
+
+Server-only repository used by page routes
+
+Published-only query and public DTO.
+
+Route revalidation
+
+Internal action or protected endpoint
+
+Server-only trigger or signed internal request; never public arbitrary path invalidation.
+
+For each mutation: parse with Zod → authenticate → authorize → load target record → enforce ownership/state transition → write to DB → write audit event → revalidate public cache → return minimal typed result.
+
+9. Security engineering baseline
+
+Threat / risk
+
+Required control
+
+Credential stuffing / brute force
+
+Per-IP and per-identity rate limits, progressive delay, MFA, alerting and secure recovery.
+
+Session theft / fixation
+
+HttpOnly/Secure/SameSite cookies, session rotation after sign-in/privilege change, server-side revocation and timeout.
+
+Broken access control
+
+Central DAL permission checks on every Server Action and Route Handler; deny by default; tests for role matrix.
+
+XSS / stored content injection
+
+Zod validation, output encoding, sanitize rich text with a maintained sanitizer, CSP and no arbitrary raw HTML rendering.
+
+CSRF
+
+SameSite cookies plus framework protections/origin verification and CSRF tokens where the request pattern requires them.
+
+Upload abuse
+
+Authenticated signed upload, allowlisted formats, size/duration limits, constrained folders, metadata verification and usage checks.
+
+NoSQL injection
+
+Never pass raw user objects into MongoDB filters/updates; construct allowlisted filters and validate ObjectIds/slugs.
+
+Secret exposure
+
+Secret manager/environment variables; no secrets in client bundles, logs, repository or error responses.
+
+Data loss
+
+Automated Atlas backups, retention policy, periodic restore drill and documented incident runbook.
+
+Insider/misuse risk
+
+Least privilege, named accounts, MFA, audit logs, revocation and no shared admin credentials.
+
+Add security headers: Content-Security-Policy tailored to Next.js and Cloudinary origins; Strict-Transport-Security in production; X-Content-Type-Options: nosniff; Referrer-Policy; restrictive Permissions-Policy; frame-ancestors via CSP. Test the final CSP with actual media and auth flows before enforcing report-only changes.
+
+10. Observability, backups and deployment
+
+Use structured logs with request/correlation IDs. Redact credentials, cookies, tokens, MFA values and sensitive enquiry details.
+
+Capture application exceptions and performance traces with Sentry or equivalent; alert on repeated authentication failures, unusual admin activity and upload errors.
+
+Enable Atlas backup/restore capabilities appropriate to the production tier and test restore to a separate environment before launch.
+
+Keep dev, preview/staging and production environment variables isolated. Production deployments must not use development DB credentials.
+
+Use CI checks: lint, typecheck, unit tests, integration tests, build, dependency/security audit and secret scanning.
+
+Use a protected main branch, reviewed pull requests and rollback-capable deployments. Document database/index changes and rollback implications.
+
+11. Environment variable inventory
+
+# Server-only
+
+MONGODB_URI=
+
+BETTER_AUTH_SECRET=
+
+BETTER_AUTH_URL=
+
+CLOUDINARY_CLOUD_NAME=
+
+CLOUDINARY_API_KEY=
+
+CLOUDINARY_API_SECRET=
+
+EMAIL_PROVIDER_API_KEY=
+
+EMAIL_FROM=
+
+INTERNAL_NOTIFICATION_EMAIL=
+
+RATE_LIMIT_STORE_URL=             # if using a managed distributed store
+
+SENTRY_DSN=                       # server-side DSN/config as appropriate
+
+ 
+
+# Public values only when safe to expose
+
+NEXT_PUBLIC_SITE_URL=
+
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
+
+Validate required environment variables at startup with Zod. Keep a committed .env.example containing names and safe placeholders only. Never commit actual credentials.
+
+12. Technical references to consult during implementation
+
+Next.js Authentication guide: https://nextjs.org/docs/app/guides/authentication
+
+Better Auth MongoDB adapter: https://better-auth.com/docs/adapters/mongo
+
+Better Auth Two-Factor Authentication: https://better-auth.com/docs/plugins/2fa
+
+Cloudinary Next.js signed uploads: https://cloudinary.com/documentation/nextjs_image_and_video_upload
+
+MongoDB Atlas security: https://www.mongodb.com/docs/atlas/architecture/current/security/
+
+OWASP Session Management Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html

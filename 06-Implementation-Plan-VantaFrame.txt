@@ -1,0 +1,399 @@
+DOCUMENT 06  /  06
+
+Implementation Plan & Delivery Roadmap
+
+A gated build sequence from project setup to a tested production launch.
+
+VANTAFRAME CREATIVE STUDIO   |   AI-Powered Advertising. Visual Content. Creative Growth.
+
+Project
+
+VantaFrame Creative Studio – Agency Website & CMS
+
+Document set
+
+PRD • TRD • App Flow • UI/UX Brief • Backend Schema • Implementation Plan
+
+Version / date
+
+1.0  |  03 November 2026
+
+Status
+
+Proposed baseline for design and implementation
+
+Primary stack
+
+Next.js App Router + TypeScript + MongoDB Atlas
+
+1. Delivery strategy
+
+Build the product in vertical slices. Establish the design system and secure data foundation first, then deliver media/CMS workflows, then connect the public website to real published data. Avoid building a visually complete frontend with hard-coded portfolio items and trying to connect the database at the end.
+
+Definition of done  A feature is done only when its UI, server validation, authorization, persistence, empty/error states, audit behaviour (where relevant), responsive behaviour and tests are complete.
+
+2. Phase roadmap
+
+Phase
+
+Scope
+
+Exit gate
+
+0. Discovery & setup
+
+Confirm name/brand assets, service wording, hosting, Cloudinary account, email provider, content examples, policies and environments.
+
+Approved sitemap, visual direction, environment ownership and MVP scope.
+
+1. Foundation
+
+Create Next.js App Router + TypeScript project; Tailwind/shadcn; lint/typecheck; layouts; reusable UI; error/loading boundaries.
+
+Clean build; responsive shell; code conventions and CI working.
+
+2. Database & domain
+
+Connect Atlas; configure Mongoose; define collections, validation, indexes, seed data and repositories.
+
+CRUD smoke tests; published-only query tests; no hard-coded portfolio data in public routes.
+
+3. Authentication & security
+
+Configure Better Auth MongoDB adapter, invite-only owner bootstrap, TOTP MFA, roles, DAL, rate limits, audit and security headers.
+
+Unauthenticated and underprivileged requests are denied in automated tests.
+
+4. Media pipeline
+
+Cloudinary signed upload, media metadata verification, asset library, poster generation and reference checks.
+
+Authorized admin can upload image/video; unauthorized upload signatures fail.
+
+5. Admin CMS
+
+Dashboard overview; portfolio CRUD; services; social creatives; taxonomy; leads; FAQs/testimonials; site settings; users and audit views.
+
+Editor can complete publish workflow without code; all actions enforce role policy.
+
+6. Public website
+
+Build home, services, service details, work listing/filter, project details, about, contact and legal pages.
+
+All public content is database-driven and published-only; responsive QA passed.
+
+7. SEO, analytics & polish
+
+Metadata, OG, sitemap, robots, structured data, performance optimizations, privacy-conscious events, motion/accessibility.
+
+SEO and accessibility checklist passed; Core Web Vitals baseline recorded.
+
+8. QA, launch & handover
+
+Functional, responsive, accessibility, security, performance and recovery testing; staging UAT; production deployment; documentation.
+
+Launch checklist signed off; backups/restore and admin onboarding completed.
+
+3. Detailed build sequence
+
+Phase 0 — Discovery and content preparation
+
+1. Confirm VantaFrame as a provisional brand; verify domain and social handle availability and complete trademark screening before public launch.
+
+2. Finalize the service names and short descriptions. Confirm whether each service is currently offered, its deliverables and its ideal customer.
+
+3. Collect only approved portfolio samples: coach/consultant edits, product ads, AI-assisted ads, real-estate/home tours and social image/video creatives.
+
+4. For each sample, collect title, category, industry, format, poster, source/final permission, client consent, description and any evidence-backed results.
+
+5. Choose Cloudinary plan/limits, transactional email provider, hosting, analytics policy and backup tier.
+
+Phase 1 — Repository and application foundation
+
+Create one Next.js application using the App Router and strict TypeScript.
+
+Install and configure Tailwind CSS, shadcn/ui primitives, Lucide icons, Motion, Zod, Mongoose and test tooling.
+
+Create route groups for public site and admin; define server/client boundaries and a consistent import alias.
+
+Build global layout, typography tokens, colours, spacing, button/form/card primitives and responsive navigation.
+
+Set up formatting, linting, typechecking, unit-test command and CI build. Pin runtime and package versions with lockfile.
+
+Phase 2 — Database and models
+
+Provision MongoDB Atlas with least-privilege application DB user, network access restrictions, TLS and backups.
+
+Implement reusable MongoDB connection management and Mongoose models defined in Backend Schema document.
+
+Implement Zod request schemas and repository functions for public vs admin queries.
+
+Create safe seed script for initial categories, industries, services and site settings. Do not insert fake testimonials or fake project results.
+
+Add indexes and tests for slug conflicts, published visibility, pagination, status changes and reference integrity.
+
+Phase 3 — Authentication, authorization and security
+
+Configure Better Auth with official MongoDB adapter and TOTP 2FA plugin; verify exact package APIs against current documentation at implementation time.
+
+Implement one-time owner bootstrap and invite-only admin activation. Disable public signup.
+
+Implement role/permission matrix and central DAL helpers: requireSession, requirePermission and requireOwner.
+
+Protect every admin page and every server mutation. Add rate limits and safe error responses.
+
+Configure session timeout/revocation, secure cookie flags, CSRF/origin safeguards, CSP and other security headers.
+
+Add audit events for login outcomes, content mutations, user/role changes, session revocation and critical settings changes.
+
+Phase 4 — Cloudinary media pipeline
+
+Create separate Cloudinary folders for projects, services, social creatives, testimonials and brand assets.
+
+Implement authenticated signature endpoint and strict server-controlled upload parameters.
+
+Build media library UI with file validation, progress, upload completion, preview, alt text and metadata display.
+
+Persist asset metadata only after verifying the uploaded asset; handle processing/failure states.
+
+Implement media reference tracking and deletion protection. Add orphan-cleanup logging or a scheduled cleanup job only after safe ownership checks.
+
+Phase 5 — Admin CMS modules
+
+Order
+
+Module
+
+Minimum workflow to complete
+
+1
+
+Portfolio projects
+
+Draft → fields/media → preview → publish → unpublish/archive → soft delete; filters and pagination.
+
+2
+
+Media library
+
+Upload/search/filter/detail/alt text/usage references/replace/archive; signed uploads only.
+
+3
+
+Services
+
+Create/edit/reorder/publish; connect related projects and service FAQs.
+
+4
+
+Social creatives
+
+Create image/video creative; platform/placement metadata; preview and publish.
+
+5
+
+Categories & industries
+
+CRUD/archive with reference integrity and reassignment protection.
+
+6
+
+Leads
+
+List/detail/filter/assign/status/private notes/archive; notification status visibility.
+
+7
+
+FAQs/testimonials/team
+
+CRUD, approval/consent and sort order; optional team module can be deferred.
+
+8
+
+Site settings
+
+Brand assets, contact links, social links, header/footer, homepage featured content and SEO defaults.
+
+9
+
+Users & audit
+
+Invite/suspend/role change/session revocation; read-only searchable audit log.
+
+Phase 6 — Public website
+
+Build homepage sections with server-rendered content from siteSettings, services and published projects.
+
+Build service listing and dynamic service/[slug] pages with metadata and related work.
+
+Build work listing with URL-friendly filters and published project detail pages.
+
+Build contact form with robust server validation, rate limits, lead persistence and best-effort email delivery.
+
+Build about, privacy, terms, branded 404 and empty states.
+
+Ensure unpublished, scheduled, archived or deleted content never appears in public queries, search, sitemap or related-work modules.
+
+Phase 7 — SEO, performance, accessibility and analytics
+
+Add unique metadata, canonical URLs, Open Graph/Twitter cards, sitemap.xml, robots.txt and relevant structured data.
+
+Use optimized responsive images, video posters, lazy loading, appropriate preload strategy and Cloudinary transformations.
+
+Run Lighthouse and real-device checks; address layout shift, oversized media, slow scripts and unnecessary client components.
+
+Run keyboard, screen-reader, reduced-motion, zoom and contrast checks to WCAG 2.2 AA target.
+
+Add privacy-conscious analytics events that never capture enquiry message contents or personal fields.
+
+Phase 8 — QA, launch and handover
+
+1. Deploy a staging environment with separate database, Cloudinary folder/configuration and email sender.
+
+2. Complete test matrix: public visitor journeys, all role permissions, media upload failures, invalid files, rate limits, lead creation, publish/unpublish and revalidation.
+
+3. Run dependency audit, secret scan, authorization tests, basic penetration/security review and CSP checks.
+
+4. Confirm Atlas backup configuration and perform a restore drill to a non-production database.
+
+5. Run mobile/desktop cross-browser checks; fix console errors, broken links, missing alt text and video playback issues.
+
+6. Create production environment secrets, restrict database network access, verify TLS, connect domain and deploy.
+
+7. Create the first owner account through the secure bootstrap path, enroll MFA, save backup codes securely and invite additional team members.
+
+8. Provide handover: admin guide, content publishing guide, environment inventory, backup/recovery runbook, incident contact and known limitations.
+
+4. Suggested testing strategy
+
+Test layer
+
+What to verify
+
+Examples
+
+Unit
+
+Pure logic and schema validation.
+
+Slug generator, status transition rules, Zod schemas, permission mapping.
+
+Integration
+
+Database, auth, media and email boundaries.
+
+Mongoose repositories, Better Auth session validation, signed upload endpoint, lead write.
+
+Authorization
+
+Every role against every privileged action.
+
+Editor cannot manage users; unauthenticated publish returns 401; forbidden role returns 403.
+
+End-to-end
+
+Complete journeys in a real browser.
+
+Visitor submits brief; admin signs in with MFA; editor publishes video project; public site shows it.
+
+Visual / responsive
+
+Layout at real viewport sizes.
+
+360px mobile, tablet, 1366px laptop, 1920px desktop; no overflow or clipped controls.
+
+Accessibility
+
+Keyboard and assistive technology basics.
+
+Menu focus, labels/errors, focus ring, headings, contrast, reduced motion, video controls.
+
+Security
+
+Common web threats and configuration.
+
+Rate limit, CSRF, XSS payload sanitization, NoSQL filter injection, upload validation, CSP, secret scanning.
+
+Recovery
+
+Operational resilience.
+
+MongoDB restore, Cloudinary outage UX, email outage does not lose lead, revoked admin session.
+
+5. Critical acceptance test cases
+
+1. Create a draft product-ad project in admin, attach a Cloudinary video and poster, publish it, and verify it appears on /work and its detail URL.
+
+2. Unpublish the project and verify it disappears from public listing, public detail route and sitemap while remaining visible in admin.
+
+3. Create a coach/consultant service and verify the service card and service detail are rendered using MongoDB data.
+
+4. Upload an unsupported file type or over-limit file and verify the server rejects the operation without persisting a usable MediaAsset.
+
+5. Call an admin mutation without a session and verify 401; call it as a role without permission and verify 403.
+
+6. Suspend an admin and verify their active sessions are revoked and protected routes stop working.
+
+7. Submit a contact form twice rapidly and verify rate limiting/bot controls while valid single submissions persist correctly.
+
+8. Simulate email provider failure and verify the lead remains saved and the UI still confirms receipt.
+
+9. Attempt to delete a media asset referenced by a published project and verify deletion is blocked until references are handled.
+
+10. Run mobile viewport and keyboard tests across the public and admin interfaces.
+
+6. Content operations guide to include at handover
+
+How to sign in, complete MFA and safely store backup codes.
+
+How to upload a video/image, add alt text/poster, create a project and preview before publishing.
+
+How to manage services, categories, social creatives and homepage featured work.
+
+How to review, assign and update lead status without exposing internal notes.
+
+How to replace media without breaking public pages and how to archive/delete safely.
+
+How to invite/suspend staff, change permissions and revoke sessions.
+
+How to restore a backup and who is authorized to access production secrets.
+
+7. Launch checklist
+
+☐ Domain, DNS, TLS and redirect rules configured.
+
+☐ Production database is separate from development and staging; network access is restricted.
+
+☐ All production secrets are stored securely and are not present in the repository/client bundle.
+
+☐ Owner account bootstrapped, MFA enrolled and recovery codes stored safely.
+
+☐ No public signup route; all admin routes/actions tested for authorization.
+
+☐ Cloudinary signed upload enabled; file limits, folders and deletion checks verified.
+
+☐ Contact form rate limiting, validation, lead persistence and email failure behaviour tested.
+
+☐ Backup retention configured and restore drill completed.
+
+☐ Privacy policy, terms, consent wording and testimonial/client permissions reviewed.
+
+☐ SEO metadata, sitemap, robots and social previews verified.
+
+☐ Accessibility, responsive, browser and performance checks completed.
+
+☐ Monitoring, alerts, error reporting and rollback plan documented.
+
+8. Final engineering guardrails
+
+Do not hard-code portfolio entries, service details, testimonials, contact information or homepage featured content in React components.
+
+Do not store video/image binaries in MongoDB. Store provider IDs and metadata only.
+
+Do not trust client-side validation, hidden UI, middleware redirects or role values sent by the browser.
+
+Do not describe the application as “unhackable”. Document the controls, threat model, known risks and recovery process.
+
+Do not publish invented client names, endorsements, statistics or campaign results.
+
+Do not ship a visual prototype as a complete product: all visible actions must work and every page must handle real data, empty states and errors.

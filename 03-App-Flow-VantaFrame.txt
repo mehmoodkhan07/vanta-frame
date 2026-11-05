@@ -1,0 +1,409 @@
+DOCUMENT 03  /  06
+
+Application Flow & Navigation
+
+Sitemap, user journeys, route protection and the end-to-end publishing lifecycle.
+
+VANTAFRAME CREATIVE STUDIO   |   AI-Powered Advertising. Visual Content. Creative Growth.
+
+Project
+
+VantaFrame Creative Studio – Agency Website & CMS
+
+Document set
+
+PRD • TRD • App Flow • UI/UX Brief • Backend Schema • Implementation Plan
+
+Version / date
+
+1.0  |  03 November 2026
+
+Status
+
+Proposed baseline for design and implementation
+
+Primary stack
+
+Next.js App Router + TypeScript + MongoDB Atlas
+
+1. Experience map
+
+PUBLIC EXPERIENCE
+
+Home → Services → Service detail → Relevant work → Project detail → Contact / Brief → Success
+
+  └──────────────→ Work filters → Project detail ────────────────────┘
+
+  └──────────────→ About / Process / FAQ → Contact ──────────────────┘
+
+ 
+
+ADMIN EXPERIENCE
+
+/admin/login → Credentials → MFA challenge → Dashboard
+
+   ├─ Work / Portfolio → Create or edit → Upload media → Preview → Publish
+
+   ├─ Media Library → Search / inspect / attach / replace / archive
+
+   ├─ Services → Create / edit / reorder / publish
+
+   ├─ Social Creatives → Create image or video post → Preview → Publish
+
+   ├─ Leads → Review → Assign → Update status → Private notes
+
+   ├─ Categories / Testimonials / FAQs → Manage and publish
+
+   ├─ Site Settings → Navigation / contact / branding / SEO
+
+   ├─ Users & Roles → Invite / suspend / revoke sessions (owner/admin policy)
+
+   └─ Audit Log → Filter / inspect changes (read-only)
+
+2. Public sitemap and navigation
+
+Navigation area
+
+Items
+
+Mobile behaviour
+
+Primary header
+
+Home, Services, Work, About, Contact
+
+Compact menu drawer with keyboard focus management; primary CTA remains obvious.
+
+Services menu
+
+AI Ads, Product Ads, Coach & Consultant Editing, Real Estate Videos, Social Creatives, General Editing
+
+Service links remain directly reachable; no hover-only menus.
+
+Footer
+
+Services, Work, About, Contact, Privacy, Terms, email and social links
+
+Stack into readable groups; links and contact actions remain tappable.
+
+Portfolio filters
+
+All, AI Ads, Product Ads, Coaching, Real Estate, Social Creatives; industry filter
+
+Use a drawer/popover or horizontally scrollable chip row with visible selected state.
+
+3. Public visitor journeys
+
+Journey A — Coach or consultant looking for editing
+
+1. Visitor lands on the home page from search, a social link or a referral.
+
+2. Hero communicates that VantaFrame edits content for coaches and consultants; CTA offers “View Editing Work”.
+
+3. Visitor opens the service detail page and reviews deliverables: short clips, captions, podcast repurposing and branded graphics.
+
+4. Visitor opens a relevant portfolio case and watches sample edits.
+
+5. Visitor chooses “Start a Project” and completes the enquiry form with service = coach-consultant-editing.
+
+6. Server validates and stores the lead; confirmation screen appears; email acknowledgement is attempted.
+
+Journey B — Product brand exploring AI/product ads
+
+1. Visitor enters from an ad or campaign landing link.
+
+2. Visitor selects AI Ads or Product Ads from services or homepage cards.
+
+3. Page explains the creative process and links to relevant image/video portfolio work.
+
+4. Visitor filters work by product ads and opens a detail view.
+
+5. Visitor submits a brief with product, platform, campaign goal and timeline details.
+
+Journey C — Real-estate agent seeking home-tour edits
+
+1. Visitor lands on the real-estate service page or finds it via Work filters.
+
+2. Page showcases home tours and property walkthrough edits, with labelled vertical/horizontal examples.
+
+3. Visitor reviews the process and required source footage.
+
+4. Visitor opens the contact form with service preselected as real-estate-video.
+
+5. Lead is stored and appears in the admin lead queue.
+
+4. Contact form flow and states
+
+Idle → Client validation → Submitting → Server validation
+
+  ├─ Invalid input → Inline field errors + preserve user input
+
+  ├─ Rate limited / bot suspected → Clear retry or verification message
+
+  ├─ Server error → Safe error message + retry; do not expose stack details
+
+  └─ Saved → Success state + lead ID remains private
+
+             ├─ Send prospect acknowledgement (best effort)
+
+             └─ Notify agency inbox (best effort)
+
+The lead write is the primary transaction. Email delivery is a secondary side effect; if the email provider is unavailable, the lead remains saved and a retryable notification event is logged.
+
+5. Admin route map
+
+Route
+
+Primary page actions
+
+Access rule
+
+/admin/login
+
+Email/password sign-in, MFA challenge, recovery support.
+
+Public route, but only invited accounts can authenticate.
+
+/admin/dashboard
+
+Counts, recent activity, quick actions.
+
+Any active authenticated admin role.
+
+/admin/work
+
+Search/filter projects; create, edit, preview, publish, archive.
+
+portfolio:read and operation-specific permissions.
+
+/admin/media
+
+Upload, search, inspect, attach, replace and archive assets.
+
+media:read/upload/update/delete.
+
+/admin/services
+
+Manage service pages and ordering.
+
+services permissions.
+
+/admin/social-creatives
+
+Manage image/video social ads and posts.
+
+portfolio/social content permissions.
+
+/admin/leads
+
+Filter and manage inbound enquiries.
+
+leads:read/update; private notes permission.
+
+/admin/taxonomy
+
+Manage categories, industries and tags.
+
+taxonomy permissions.
+
+/admin/testimonials
+
+Approve and manage testimonials.
+
+testimonials permissions.
+
+/admin/faqs
+
+Manage FAQs and display order.
+
+faqs permissions.
+
+/admin/settings
+
+Company details, navigation, SEO, footer and homepage settings.
+
+settings:manage; owner-only for critical settings.
+
+/admin/users
+
+Invite/suspend admins and change roles.
+
+users:manage; owner-only for owner-level actions.
+
+/admin/audit
+
+Search security/content activity.
+
+audit:read; read-only.
+
+6. Admin authentication flow
+
+Admin opens /admin
+
+  → Server checks session
+
+     ├─ No valid session → /admin/login
+
+     └─ Valid session → check active account + role
+
+          → User submits credentials
+
+             ├─ Invalid → generic error + rate limit
+
+             └─ Valid → MFA challenge
+
+                  ├─ Invalid/expired code → retry limits + safe response
+
+                  └─ Verified → rotate/create session → /admin/dashboard
+
+                         → every action re-checks permission on server
+
+Logout → invalidate server session → clear cookie → /admin/login
+
+A page-level redirect improves UX but does not replace per-action authorization. The application must verify access again at the data mutation boundary.
+
+7. Portfolio publishing flow
+
+Create draft
+
+   ↓
+
+Enter project details and select content type / category / industry
+
+   ↓
+
+Request signed upload permission from server
+
+   ↓
+
+Upload asset to Cloudinary
+
+   ↓
+
+Verify asset + persist MediaAsset metadata in MongoDB
+
+   ↓
+
+Attach asset and choose poster / alt text / display order
+
+   ↓
+
+Preview public presentation
+
+   ↓
+
+Publish action: authorize → validate → save status + publishedAt → audit
+
+   ↓
+
+Revalidate affected public routes/tags
+
+   ↓
+
+Public portfolio query returns published DTO only
+
+8. Main state models
+
+Entity
+
+Typical states
+
+Allowed transitions / notes
+
+PortfolioProject
+
+draft, scheduled, published, archived, deleted
+
+draft → published; published → draft/unpublished; any active state → archived; deleted is soft-delete and recoverable only by authorized owner policy.
+
+Lead
+
+new, reviewing, qualified, proposal_sent, won, lost, spam, archived
+
+new → reviewing → qualified → proposal_sent → won/lost; spam/archive available with permission; all transitions audited.
+
+MediaAsset
+
+processing, ready, failed, archived, deleted
+
+ready is required before attach/publish; deletion blocked while in use unless references are handled.
+
+Admin account
+
+invited, active, suspended
+
+invited → active after verification; active → suspended; suspension revokes sessions.
+
+Service / FAQ / Testimonial
+
+draft, published, archived
+
+Public queries include published records only; testimonial additionally requires attribution consent/approval.
+
+9. Empty, failure and edge states
+
+No portfolio item in a category: show helpful category copy and a link to all work; do not display fake examples.
+
+Video unavailable or processing: show poster and a clear unavailable/processing label to admins; never publish a broken media reference.
+
+No testimonials yet: suppress testimonial section or show a non-testimonial trust/process section.
+
+No leads: show a clean empty state with form preview link; do not fabricate lead metrics.
+
+Admin session expired during editing: preserve a local unsaved draft where safe, prompt re-authentication and never silently submit with stale credentials.
+
+Unknown route or deleted project: return a branded 404; do not reveal whether a private draft exists.
+
+Cloudinary or MongoDB outage: show graceful retry messaging and log errors; never return provider credentials or stack traces.
+
+10. Analytics events (privacy-conscious)
+
+Event
+
+When
+
+Useful properties (non-sensitive)
+
+page_view
+
+Public route viewed.
+
+route, referrer category, device class, campaign UTM if available.
+
+service_view
+
+Service page opened.
+
+service slug.
+
+portfolio_filter
+
+Filter changed.
+
+category or industry key.
+
+portfolio_open
+
+Project detail opened.
+
+project slug and content type.
+
+contact_start
+
+Contact form first interacted with.
+
+selected service key; never capture field contents.
+
+contact_submit_success
+
+Lead successfully saved.
+
+service key, source route.
+
+primary_cta_click
+
+Primary CTA clicked.
+
+CTA location and destination.
+
+Analytics must not capture message text, email, name, phone number, IP-based profile data or internal admin notes. Add consent controls if required by the selected analytics/cookie approach and target markets.
