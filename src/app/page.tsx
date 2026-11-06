@@ -17,6 +17,7 @@ import {
   Globe2,
   Cpu,
   MonitorPlay,
+  Crown,
 } from 'lucide-react';
 import {
   getPublicProjects,
@@ -28,6 +29,9 @@ import {
 import { ProjectCard } from '@/components/site/ProjectCard';
 import { ContactForm } from '@/components/site/ContactForm';
 import { HeroCinematicStudioComposition } from '@/components/site/HeroCinematicStudioComposition';
+import { HeroTypewriterText } from '@/components/site/HeroTypewriterText';
+import { ExpandableServicesGrid } from '@/components/site/ExpandableServicesGrid';
+import { ExpandableProjectsGrid } from '@/components/site/ExpandableProjectsGrid';
 
 export const revalidate = 60; // ISR cache revalidation
 
@@ -68,36 +72,35 @@ export default async function HomePage() {
               <span>Next-Gen Creative Agency</span>
             </div>
 
-            {/* Main Headline: Turn Ideas Into Impactful Videos */}
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-white leading-[1.08]">
+            {/* Main Headline: Turn Ideas Into Dynamic Typewriter Text */}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold tracking-tight text-white leading-[1.08] min-h-[110px] sm:min-h-[140px] lg:min-h-[160px]">
               Turn Ideas Into <br />
-              <span className="text-gradient-purple-blue">Impactful</span> Videos
+              <HeroTypewriterText />
             </h1>
 
             {/* Supporting Copy */}
             <p className="text-sm sm:text-base text-[#AAB2C5] max-w-xl leading-relaxed mx-auto lg:mx-0">
-              AI-Powered Ads. Stunning Video Editing. Powerful Visuals. <br className="hidden sm:inline" />
-              For Coaches, Consultants, Brands &amp; Real Estate.
+              Authority Video Editing for Coaches &amp; Creators. YouTube Long-Form &amp; Viral Shorts/Reels. AI Commercials that drive explosive client acquisition.
             </p>
 
             {/* Four Service Tag Indicators */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-left">
-              <div className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5">
+              <Link href="/services/coach-consultant-editing" className="flex items-center space-x-2 p-2 rounded-xl bg-gradient-to-r from-[#8B35FF]/20 to-[#6366F1]/20 border border-[#8B35FF]/40 hover:border-[#12BFFF]/60 transition-colors">
+                <UserCheck className="w-4 h-4 text-[#C084FC] shrink-0" />
+                <span className="text-[11px] font-bold text-white">Coaches &amp; Creators</span>
+              </Link>
+              <Link href="/work?type=coach_edit" className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/20 transition-colors">
+                <MonitorPlay className="w-4 h-4 text-rose-400 shrink-0" />
+                <span className="text-[11px] font-semibold text-slate-200">YouTube &amp; Shorts</span>
+              </Link>
+              <Link href="/services/ai-advertising" className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/20 transition-colors">
                 <Sparkles className="w-4 h-4 text-[#A855F7] shrink-0" />
-                <span className="text-[11px] font-semibold text-slate-300">AI Ads &amp; Marketing</span>
-              </div>
-              <div className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5">
-                <Video className="w-4 h-4 text-[#6366F1] shrink-0" />
-                <span className="text-[11px] font-semibold text-slate-300">Professional Video Editing</span>
-              </div>
-              <div className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5">
-                <TrendingUp className="w-4 h-4 text-[#12BFFF] shrink-0" />
-                <span className="text-[11px] font-semibold text-slate-300">Social Media Creatives</span>
-              </div>
-              <div className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5">
+                <span className="text-[11px] font-semibold text-slate-300">AI Ads &amp; Commercials</span>
+              </Link>
+              <Link href="/services/real-estate-video" className="flex items-center space-x-2 p-2 rounded-xl bg-white/5 border border-white/5 hover:border-white/20 transition-colors">
                 <HomeIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="text-[11px] font-semibold text-slate-300">Real Estate &amp; Home Tours</span>
-              </div>
+                <span className="text-[11px] font-semibold text-slate-300">Real Estate Films</span>
+              </Link>
             </div>
 
             {/* CTAs */}
@@ -175,6 +178,131 @@ export default async function HomePage() {
       </section>
 
       {/* ------------------------------------------------------------------ */}
+      {/* 2.5 SIGNATURE SPOTLIGHT: COACHES, CONSULTANTS & YOUTUBE / REELS    */}
+      {/* ------------------------------------------------------------------ */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative rounded-3xl p-8 sm:p-12 lg:p-14 bg-gradient-to-br from-[#10172A] via-[#090E1F] to-[#050711] border-2 border-[#8B35FF]/40 shadow-2xl shadow-[#8B35FF]/20 overflow-hidden">
+          {/* Ambient Spotlight Glow */}
+          <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#8B35FF]/25 blur-[120px] rounded-full pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#12BFFF]/20 blur-[120px] rounded-full pointer-events-none" />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            {/* Left Column: Spotlight Pitch */}
+            <div className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#8B35FF]/20 border border-[#8B35FF]/40 backdrop-blur-md">
+                <Crown className="w-4 h-4 text-amber-400 fill-amber-400" />
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[#C084FC]">
+                  #1 Signature Specialization
+                </span>
+              </div>
+
+              <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.12]">
+                Authority Video Engine for <br />
+                <span className="text-gradient-purple-blue">Coaches, Consultants &amp; Creators</span>
+              </h2>
+
+              <p className="text-sm sm:text-base text-[#AAB2C5] leading-relaxed">
+                Turn your raw talking-head videos, podcasts, and masterclasses into authority-commanding assets. We handle full-scale <strong className="text-white">YouTube Long-Form Videos</strong> and extract viral <strong className="text-white">Shorts, Instagram Reels &amp; TikTok clips</strong> with kinetic subtitles, custom motion graphics, sound design, and retention hooks.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                  <div className="flex items-center space-x-2 text-rose-400 font-bold text-sm">
+                    <MonitorPlay className="w-5 h-5" />
+                    <span>YouTube Long-Form Mastery</span>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    High retention editing, storytelling hooks, seamless multicam cuts, B-roll integration, and CTR-maximizing 4K thumbnails.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2">
+                  <div className="flex items-center space-x-2 text-[#12BFFF] font-bold text-sm">
+                    <Zap className="w-5 h-5" />
+                    <span>Viral Reels &amp; Shorts Machine</span>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Hormozi-style animated typography, zoom cuts, sound effects, and psychological hooks engineered to convert views into high-ticket leads.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-4">
+                <Link
+                  href="/services/coach-consultant-editing"
+                  className="px-8 py-3.5 rounded-full text-sm font-bold text-white btn-gradient-primary flex items-center justify-center space-x-2 shadow-xl shadow-[#8B35FF]/30"
+                >
+                  <UserCheck className="w-4 h-4" />
+                  <span>Explore Coach &amp; Creator Editing</span>
+                  <ArrowRight className="w-4 h-4 ml-1" />
+                </Link>
+                <Link
+                  href="/work?type=coach_edit"
+                  className="px-6 py-3.5 rounded-full text-sm font-semibold text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors flex items-center justify-center space-x-2"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white text-white" />
+                  <span>See Creator Case Studies</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Right Column: Visual Showcase (Reel Preview + YouTube Card) */}
+            <div className="lg:col-span-5 space-y-4">
+              {/* Vertical Reel Mockup Card */}
+              <div className="p-4 sm:p-5 rounded-3xl glass-card-elevated border border-white/20 shadow-2xl relative overflow-hidden group">
+                <div className="flex items-center justify-between pb-3 border-b border-white/10 text-xs text-slate-400">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="font-bold text-white">Viral Short-Form Format (9:16)</span>
+                  </div>
+                  <span className="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">1.8M+ Views</span>
+                </div>
+
+                <div className="mt-3 relative rounded-2xl overflow-hidden aspect-[16/10] bg-slate-900 border border-white/10">
+                  <img
+                    src="https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=800&q=80"
+                    alt="Podcast talking head recording"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#050711] via-transparent to-transparent opacity-80" />
+                  
+                  {/* Overlay Subtitle Pill */}
+                  <div className="absolute bottom-3 left-3 right-3 text-center">
+                    <span className="inline-block px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-amber-400/60 text-xs sm:text-sm font-black text-amber-300 tracking-wide shadow-xl">
+                      &quot;HOW WE SCALED TO $100K/MO WITHOUT ADS...&quot;
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-3.5 flex items-center justify-between text-xs text-slate-400">
+                  <span>✓ Dynamic Subtitles</span>
+                  <span>✓ Sound FX</span>
+                  <span>✓ 4K Multicam Sync</span>
+                </div>
+              </div>
+
+              {/* YouTube Long-Form Stat Pill */}
+              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                    <MonitorPlay className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-white">Full YouTube Channel Management</p>
+                    <p className="text-[11px] text-slate-400">Long-form edits, retention curves, thumbnails</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <span className="text-xs font-black text-emerald-400">+340%</span>
+                  <p className="text-[10px] text-slate-500">Watch Time</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
       {/* 3. CORE SERVICES OVERVIEW                                          */}
       {/* ------------------------------------------------------------------ */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -193,38 +321,16 @@ export default async function HomePage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((service) => {
-            const Icon = serviceIconMap[service.iconKey || 'Sparkles'] || Sparkles;
-            return (
-              <Link
-                key={service.id}
-                href={`/services/${service.slug}`}
-                className="group p-8 rounded-3xl glass-card hover:border-[#8B35FF]/60 transition-all duration-300 flex flex-col justify-between ai-card-3d relative overflow-hidden backdrop-blur-xl"
-              >
-                {/* Corner Ambient Glow */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#8B35FF]/20 to-transparent rounded-bl-full pointer-events-none group-hover:scale-125 transition-transform duration-500" />
-
-                <div>
-                  <div className="w-13 h-13 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-[#A855F7] group-hover:scale-110 group-hover:bg-gradient-to-tr group-hover:from-[#8B35FF] group-hover:to-[#12BFFF] group-hover:text-white transition-all duration-300 mb-6 shadow-md shadow-[#8B35FF]/20">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-bold text-white group-hover:text-[#12BFFF] transition-colors mb-3">
-                    {service.name}
-                  </h3>
-                  <p className="text-sm text-[#AAB2C5] leading-relaxed">
-                    {service.shortDescription}
-                  </p>
-                </div>
-
-                <div className="mt-8 pt-4 border-t border-white/5 flex items-center justify-between text-xs font-semibold text-[#C084FC] group-hover:text-white transition-colors">
-                  <span>Explore Deliverables &amp; Workflow</span>
-                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+        {/* Dynamic Expandable Services Grid (2 per row on mobile with 'See All') */}
+        <ExpandableServicesGrid
+          services={services.map((s) => ({
+            id: s.id,
+            name: s.name,
+            slug: s.slug,
+            shortDescription: s.shortDescription,
+            iconKey: s.iconKey || undefined,
+          }))}
+        />
       </section>
 
       {/* ------------------------------------------------------------------ */}
@@ -250,11 +356,8 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {featuredProjects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-        </div>
+        {/* Dynamic Expandable Projects Grid (2 per row on mobile with 'See All') */}
+        <ExpandableProjectsGrid projects={featuredProjects} />
       </section>
 
       {/* ------------------------------------------------------------------ */}

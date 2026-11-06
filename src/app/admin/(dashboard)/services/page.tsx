@@ -68,8 +68,16 @@ export default async function AdminServicesPage() {
                   <td className="py-4 px-4 text-right">
                     <ServiceTableActions
                       id={s._id.toString()}
-                      slug={s.slug}
-                      status={s.status}
+                      service={{
+                        id: s._id.toString(),
+                        name: s.name,
+                        slug: s.slug,
+                        shortDescription: s.shortDescription,
+                        description: s.description,
+                        status: s.status,
+                        sortOrder: s.sortOrder,
+                        iconKey: s.iconKey,
+                      }}
                     />
                   </td>
                 </tr>

@@ -191,6 +191,14 @@ export function ModalLeadsTableClient({ initialLeads }: ModalLeadsTableClientPro
                         id={lead._id.toString()}
                         currentStatus={lead.status}
                         notesCount={lead.internalNotes?.length || 0}
+                        initialLead={{
+                          name: lead.name,
+                          email: lead.email,
+                          phone: lead.phone,
+                          serviceInterest: lead.serviceInterest,
+                          budgetRange: lead.budgetRange || lead.budget,
+                          projectDescription: lead.projectDescription || lead.message,
+                        }}
                       />
                     </td>
                   </tr>

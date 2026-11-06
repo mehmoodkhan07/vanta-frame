@@ -13,6 +13,8 @@ import {
   Sparkles,
   FileVideo,
   FileImage,
+  Image as ImageIcon,
+  Play,
 } from 'lucide-react';
 
 export function MediaUploadWidget() {
@@ -21,6 +23,7 @@ export function MediaUploadWidget() {
 
   // Common Form States
   const [altText, setAltText] = useState('');
+  const [coverImageUrl, setCoverImageUrl] = useState('');
   const [resourceType, setResourceType] = useState<'image' | 'video'>('image');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
@@ -53,6 +56,33 @@ export function MediaUploadWidget() {
     setPreviewUrl(objectUrl);
   };
 
+  /**
+   * Helper to format external URLs (YouTube, Vimeo, Google Drive) into playable streamable formats
+   */
+  const parsePlayableVideoUrl = (rawUrl: string): { streamUrl: string; thumbnail?: string } => {
+    // 1. YouTube link
+    const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+    if (ytMatch && ytMatch[1]) {
+      const videoId = ytMatch[1];
+      return {
+        streamUrl: `https://www.youtube.com/embed/${videoId}`,
+        thumbnail: `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      };
+    }
+
+    // 2. Google Drive Link
+    const gdriveMatch = rawUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || rawUrl.match(/id=([a-zA-Z0-9_-]+)/);
+    if (gdriveMatch && gdriveMatch[1]) {
+      const fileId = gdriveMatch[1];
+      return {
+        streamUrl: `https://drive.google.com/file/d/${fileId}/preview`,
+        thumbnail: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1200`,
+      };
+    }
+
+    return { streamUrl: rawUrl };
+  };
+
   const handleDeviceUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFile) {
@@ -63,132 +93,109 @@ export function MediaUploadWidget() {
     setLoading(true);
     setError(null);
     setSuccess(null);
-    setUploadProgress(10);
+    setUploadProgress(15);
 
     try {
-      // 1. Get signed signature from backend
-      const signRes = await fetch('/api/upload/sign', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          folder: 'vantaframe/uploads',
-          resourceType: resourceType,
-        }),
-      });
+      let finalSecureUrl = '';
+      let finalPublicId = '';
+      let finalFormat = 'mp4';
 
-      const signData = await signRes.json();
-      if (!signRes.ok || !signData.success) {
-        throw new Error(signData.message || 'Failed to acquire upload signature.');
+      // 1. Attempt Cloudinary signed upload first
+      try {
+        const signRes = await fetch('/api/upload/sign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            folder: 'vantaframe/uploads',
+            resourceType,
+          }),
+        });
+
+        const signData = await signRes.json();
+        if (signRes.ok && signData.success) {
+          setUploadProgress(35);
+          const formData = new FormData();
+          formData.append('file', selectedFile);
+          formData.append('api_key', signData.apiKey);
+          formData.append('timestamp', signData.timestamp.toString());
+          formData.append('signature', signData.signature);
+          formData.append('folder', signData.folder);
+
+          const cldUrl = `https://api.cloudinary.com/v1_1/${signData.cloudName}/${resourceType}/upload`;
+          const uploadRes = await fetch(cldUrl, { method: 'POST', body: formData });
+          const uploadResult = await uploadRes.json();
+
+          if (uploadRes.ok && uploadResult.secure_url) {
+            finalSecureUrl = uploadResult.secure_url;
+            finalPublicId = uploadResult.public_id;
+            finalFormat = uploadResult.format || (resourceType === 'video' ? 'mp4' : 'jpg');
+          }
+        }
+      } catch (cldErr) {
+        console.warn('Cloudinary upload bypassed, falling back to server disk storage:', cldErr);
       }
 
-      setUploadProgress(35);
+      // 2. Reliable Local Storage Fallback if Cloudinary is misconfigured
+      if (!finalSecureUrl) {
+        setUploadProgress(50);
+        const localFormData = new FormData();
+        localFormData.append('file', selectedFile);
+        localFormData.append('altText', altText || selectedFile.name);
+        localFormData.append('resourceType', resourceType);
 
-      // 2. Direct upload to Cloudinary using signed parameters
-      const formData = new FormData();
-      formData.append('file', selectedFile);
-      formData.append('api_key', signData.apiKey);
-      formData.append('timestamp', signData.timestamp.toString());
-      formData.append('signature', signData.signature);
-      formData.append('folder', signData.folder);
+        const localRes = await fetch('/api/admin/media/upload', {
+          method: 'POST',
+          body: localFormData,
+        });
 
-      const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${signData.cloudName}/${resourceType}/upload`;
+        const localData = await localRes.json();
+        if (!localRes.ok || !localData.success) {
+          throw new Error(localData.message || 'Direct device upload failed');
+        }
 
-      const uploadRes = await fetch(cloudinaryUrl, {
-        method: 'POST',
-        body: formData,
-      });
-
-      setUploadProgress(75);
-
-      const uploadResult = await uploadRes.json();
-      if (!uploadRes.ok) {
-        throw new Error(uploadResult.error?.message || 'Cloudinary upload failed.');
+        finalSecureUrl = localData.secureUrl;
+        finalPublicId = localData.publicId;
+        finalFormat = localData.format;
       }
 
-      setUploadProgress(90);
+      setUploadProgress(85);
 
-      // 3. Register metadata in MongoDB
+      // 3. Register asset in MongoDB catalog
       const registerRes = await fetch('/api/admin/media/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          providerAssetId: uploadResult.asset_id || uploadResult.public_id,
-          publicId: uploadResult.public_id,
-          secureUrl: uploadResult.secure_url,
-          resourceType: uploadResult.resource_type || resourceType,
-          format: uploadResult.format,
-          bytes: uploadResult.bytes,
-          width: uploadResult.width,
-          height: uploadResult.height,
-          duration: uploadResult.duration,
+          providerAssetId: finalPublicId,
+          publicId: finalPublicId,
+          secureUrl: finalSecureUrl,
+          posterUrl: coverImageUrl.trim() || undefined,
+          resourceType,
+          format: finalFormat,
+          bytes: selectedFile.size,
           altText: altText || selectedFile.name,
-          folder: signData.folder,
+          folder: 'vantaframe/uploads',
         }),
       });
 
       const registerData = await registerRes.json();
       if (!registerRes.ok || !registerData.success) {
-        throw new Error(registerData.message || 'Failed to record asset in media catalog.');
+        throw new Error(registerData.message || 'Failed to record in media catalog');
       }
 
       setUploadProgress(100);
-      setSuccess(`Success! "${selectedFile.name}" was uploaded and cataloged.`);
+      setSuccess(`Success! "${selectedFile.name}" is uploaded and live in your library.`);
       setSelectedFile(null);
       setPreviewUrl(null);
       setAltText('');
+      setCoverImageUrl('');
       if (fileInputRef.current) fileInputRef.current.value = '';
       router.refresh();
     } catch (err: any) {
-      console.error('Device upload failed:', err);
-      setError(err.message || 'An error occurred during upload.');
+      console.error('Device upload error:', err);
+      setError(err.message || 'Upload failed. Check file size and network.');
     } finally {
       setLoading(false);
       setUploadProgress(null);
-    }
-  };
-
-  const handleUrlRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!directUrl.trim()) return;
-
-    setLoading(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const providerAssetId = 'url_' + Math.random().toString(36).substring(2, 12);
-      const publicId = 'vantaframe/' + Math.random().toString(36).substring(2, 10);
-
-      const res = await fetch('/api/admin/media/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          providerAssetId,
-          publicId,
-          secureUrl: directUrl,
-          resourceType,
-          format: resourceType === 'video' ? 'mp4' : 'jpg',
-          bytes: 500000,
-          altText: altText || 'Studio CDN Media Asset',
-          folder: 'vantaframe',
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setError(data.message || 'Failed to register media asset.');
-        setLoading(false);
-        return;
-      }
-
-      setSuccess('Asset registered successfully in studio media library!');
-      setDirectUrl('');
-      setAltText('');
-      router.refresh();
-    } catch {
-      setError('Network communication failure during upload registration.');
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -204,37 +211,34 @@ export function MediaUploadWidget() {
     setSuccess(null);
 
     try {
-      // Extract Google Drive ID if link format
-      let formattedUrl = gdriveLink;
-      const fileIdMatch = gdriveLink.match(/\/d\/([a-zA-Z0-9_-]+)/);
-      if (fileIdMatch && fileIdMatch[1]) {
-        // Direct streamable Google Drive view link
-        formattedUrl = `https://drive.google.com/uc?export=view&id=${fileIdMatch[1]}`;
-      }
+      const parsed = parsePlayableVideoUrl(gdriveLink.trim());
+      const poster = coverImageUrl.trim() || parsed.thumbnail || undefined;
 
       const res = await fetch('/api/admin/media/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          providerAssetId: 'gdrive_' + (fileIdMatch ? fileIdMatch[1] : Date.now()),
+          providerAssetId: 'gdrive_' + Date.now(),
           publicId: 'vantaframe/gdrive_' + Date.now(),
-          secureUrl: formattedUrl,
+          secureUrl: parsed.streamUrl,
+          posterUrl: poster,
           resourceType,
           format: resourceType === 'video' ? 'mp4' : 'jpg',
           bytes: 1048576,
-          altText: altText || 'Imported from Google Drive',
+          altText: altText || 'Google Drive Video Asset',
           folder: 'vantaframe/gdrive',
         }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.message || 'Failed to catalog Google Drive file.');
+        throw new Error(data.message || 'Failed to catalog Google Drive media');
       }
 
-      setSuccess('Google Drive file imported into VantaFrame Media Library!');
+      setSuccess('Google Drive asset connected! It will play smoothly with thumbnail preview.');
       setGdriveLink('');
       setAltText('');
+      setCoverImageUrl('');
       router.refresh();
     } catch (err: any) {
       setError(err.message || 'Failed to import Google Drive asset.');
@@ -243,28 +247,73 @@ export function MediaUploadWidget() {
     }
   };
 
+  const handleUrlRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!directUrl.trim()) return;
+
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const parsed = parsePlayableVideoUrl(directUrl.trim());
+      const poster = coverImageUrl.trim() || parsed.thumbnail || undefined;
+
+      const res = await fetch('/api/admin/media/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          providerAssetId: 'cdn_' + Math.random().toString(36).substring(2, 10),
+          publicId: 'vantaframe/' + Math.random().toString(36).substring(2, 10),
+          secureUrl: parsed.streamUrl,
+          posterUrl: poster,
+          resourceType,
+          format: resourceType === 'video' ? 'mp4' : 'jpg',
+          bytes: 500000,
+          altText: altText || 'Studio CDN Media Asset',
+          folder: 'vantaframe',
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to register CDN asset.');
+      }
+
+      setSuccess('Asset registered successfully with cover image preview!');
+      setDirectUrl('');
+      setAltText('');
+      setCoverImageUrl('');
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || 'Network communication failure during upload registration.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="bg-[#101728] border border-white/10 rounded-2xl p-6 sm:p-8 space-y-6">
-      {/* Header */}
+    <div className="bg-[#101728] border border-white/10 rounded-2xl p-4 sm:p-8 space-y-6">
+      {/* Header & Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#8B35FF] to-[#12BFFF] flex items-center justify-center text-white shadow-lg shadow-[#8B35FF]/30">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#8B35FF] to-[#12BFFF] flex items-center justify-center text-white shadow-lg shadow-[#8B35FF]/30 shrink-0">
             <UploadCloud className="w-5 h-5" />
           </div>
           <div>
             <h2 className="text-base font-bold text-white">Media Asset Studio Uploader</h2>
             <p className="text-xs text-slate-400">
-              Upload from your device, import from Google Drive, or connect CDN URLs
+              Upload videos/reels from device, Google Drive embed, or direct CDN links
             </p>
           </div>
         </div>
 
         {/* Tab Selection */}
-        <div className="flex items-center p-1 rounded-xl bg-[#080D1C] border border-white/10 self-start sm:self-auto">
+        <div className="flex items-center p-1 rounded-xl bg-[#080D1C] border border-white/10 self-start sm:self-auto overflow-x-auto max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab('device')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'device'
                 ? 'bg-gradient-to-r from-[#8B35FF] to-[#6366F1] text-white shadow-sm'
                 : 'text-slate-400 hover:text-white'
@@ -276,7 +325,7 @@ export function MediaUploadWidget() {
           <button
             type="button"
             onClick={() => setActiveTab('gdrive')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'gdrive'
                 ? 'bg-gradient-to-r from-[#8B35FF] to-[#6366F1] text-white shadow-sm'
                 : 'text-slate-400 hover:text-white'
@@ -288,14 +337,14 @@ export function MediaUploadWidget() {
           <button
             type="button"
             onClick={() => setActiveTab('url')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'url'
                 ? 'bg-gradient-to-r from-[#8B35FF] to-[#6366F1] text-white shadow-sm'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <LinkIcon className="w-3.5 h-3.5" />
-            <span>Direct CDN URL</span>
+            <span>Direct CDN / YouTube</span>
           </button>
         </div>
       </div>
@@ -314,7 +363,7 @@ export function MediaUploadWidget() {
         </div>
       )}
 
-      {/* TAB 1: DEVICE UPLOAD (Signed Cloudinary) */}
+      {/* TAB 1: DEVICE UPLOAD */}
       {activeTab === 'device' && (
         <form onSubmit={handleDeviceUpload} className="space-y-4">
           <div className="border-2 border-dashed border-white/15 hover:border-[#8B35FF]/60 rounded-2xl p-6 text-center transition-all bg-white/[0.02]">
@@ -331,10 +380,10 @@ export function MediaUploadWidget() {
                 <UploadCloud className="w-6 h-6" />
               </div>
               <p className="text-xs sm:text-sm font-semibold text-white">
-                {selectedFile ? selectedFile.name : 'Click to select media from your computer'}
+                {selectedFile ? selectedFile.name : 'Click to select video or image from your computer'}
               </p>
               <p className="text-[11px] text-slate-400">
-                Supports MP4, MOV, WEBM, JPG, PNG, WEBP (Direct secure upload to CDN)
+                Supports MP4, MOV, WEBM, JPG, PNG, WEBP (Auto-detects format)
               </p>
             </label>
           </div>
@@ -342,9 +391,12 @@ export function MediaUploadWidget() {
           {previewUrl && (
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3">
               {resourceType === 'video' ? (
-                <FileVideo className="w-8 h-8 text-[#12BFFF]" />
+                <div className="w-16 h-12 bg-slate-900 rounded-lg overflow-hidden relative flex items-center justify-center border border-white/10 shrink-0">
+                  <video src={previewUrl} className="w-full h-full object-cover" muted />
+                  <Play className="w-4 h-4 text-white fill-white absolute" />
+                </div>
               ) : (
-                <img src={previewUrl} alt="Preview" className="w-12 h-12 object-cover rounded-lg" />
+                <img src={previewUrl} alt="Preview" className="w-14 h-14 object-cover rounded-lg shrink-0" />
               )}
               <div className="flex-1 text-xs text-slate-300 truncate">
                 <p className="font-semibold text-white truncate">{selectedFile?.name}</p>
@@ -358,7 +410,7 @@ export function MediaUploadWidget() {
           {uploadProgress !== null && (
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs text-slate-400">
-                <span>Uploading...</span>
+                <span>Uploading to Media Library...</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
@@ -373,28 +425,29 @@ export function MediaUploadWidget() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Descriptive Alt Text / Label
+                Asset Title / Alt Text *
               </label>
               <input
                 type="text"
-                placeholder="e.g. Commercial hero product video render"
+                required
+                placeholder="e.g. Coach Authority Masterclass Reel #4"
                 value={altText}
                 onChange={(e) => setAltText(e.target.value)}
                 className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
               />
             </div>
+
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Media Classification
+                Custom Video Cover / Poster Image URL (Optional)
               </label>
-              <select
-                value={resourceType}
-                onChange={(e) => setResourceType(e.target.value as 'image' | 'video')}
-                className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#8B35FF]"
-              >
-                <option value="image">Image (Photograph, Thumbnail, Graphic)</option>
-                <option value="video">Video (Advertisement, Reel, Commercial)</option>
-              </select>
+              <input
+                type="url"
+                placeholder="https://images.unsplash.com/... or thumbnail URL"
+                value={coverImageUrl}
+                onChange={(e) => setCoverImageUrl(e.target.value)}
+                className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
+              />
             </div>
           </div>
 
@@ -402,10 +455,10 @@ export function MediaUploadWidget() {
             <button
               type="submit"
               disabled={loading || !selectedFile}
-              className="px-6 py-2.5 rounded-xl btn-gradient-primary text-white text-xs font-bold flex items-center space-x-2 disabled:opacity-40 transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-xl btn-gradient-primary text-white text-xs font-bold flex items-center space-x-2 disabled:opacity-40 transition-all cursor-pointer shadow-lg"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
-              <span>{loading ? 'Uploading Media...' : 'Upload from Device'}</span>
+              <span>{loading ? 'Uploading Media...' : 'Upload Media to Library'}</span>
             </button>
           </div>
         </form>
@@ -417,10 +470,10 @@ export function MediaUploadWidget() {
           <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-200 space-y-1">
             <p className="font-bold flex items-center gap-1.5">
               <HardDrive className="w-4 h-4 text-blue-400" />
-              Google Drive Import Instructions
+              Streamable Google Drive Embed
             </p>
             <p className="text-[11px] text-blue-300 leading-relaxed">
-              Ensure your Google Drive file permission is set to <strong>&quot;Anyone with the link can view&quot;</strong>. Paste the shared link below to catalog and stream it within VantaFrame.
+              Paste your Google Drive link below. We automatically convert it to a smooth in-browser streaming player with cover preview so it plays directly on your site without redirecting users!
             </p>
           </div>
 
@@ -441,11 +494,12 @@ export function MediaUploadWidget() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Asset Name / Alt Text
+                Video Title / Alt Text *
               </label>
               <input
                 type="text"
-                placeholder="e.g. Master Raw Footage - Client Project"
+                required
+                placeholder="e.g. Masterclass Podcast Episode - Raw Video"
                 value={altText}
                 onChange={(e) => setAltText(e.target.value)}
                 className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
@@ -453,16 +507,15 @@ export function MediaUploadWidget() {
             </div>
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Type
+                Cover Image Thumbnail (Optional)
               </label>
-              <select
-                value={resourceType}
-                onChange={(e) => setResourceType(e.target.value as 'image' | 'video')}
-                className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#8B35FF]"
-              >
-                <option value="video">Video (Drive Video File)</option>
-                <option value="image">Image (Drive Image File)</option>
-              </select>
+              <input
+                type="url"
+                placeholder="https://images.unsplash.com/... (Auto-generated if empty)"
+                value={coverImageUrl}
+                onChange={(e) => setCoverImageUrl(e.target.value)}
+                className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
+              />
             </div>
           </div>
 
@@ -470,29 +523,29 @@ export function MediaUploadWidget() {
             <button
               type="submit"
               disabled={loading || !gdriveLink.trim()}
-              className="px-6 py-2.5 rounded-xl btn-gradient-primary text-white text-xs font-bold flex items-center space-x-2 disabled:opacity-40 transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-xl btn-gradient-primary text-white text-xs font-bold flex items-center space-x-2 disabled:opacity-40 transition-all cursor-pointer shadow-lg"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <HardDrive className="w-4 h-4" />}
-              <span>{loading ? 'Importing from Drive...' : 'Import from Google Drive'}</span>
+              <span>{loading ? 'Connecting Drive File...' : 'Connect Google Drive Video'}</span>
             </button>
           </div>
         </form>
       )}
 
-      {/* TAB 3: DIRECT CDN URL */}
+      {/* TAB 3: DIRECT CDN / YOUTUBE URL */}
       {activeTab === 'url' && (
         <form onSubmit={handleUrlRegister} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-                Media CDN or Cloudinary URL *
+                Video CDN or YouTube / Vimeo URL *
               </label>
               <input
                 type="url"
                 required
                 value={directUrl}
                 onChange={(e) => setDirectUrl(e.target.value)}
-                placeholder="https://res.cloudinary.com/demo/image/upload/sample.jpg"
+                placeholder="https://www.youtube.com/watch?v=... or direct .mp4 CDN URL"
                 className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
               />
             </div>
@@ -505,33 +558,48 @@ export function MediaUploadWidget() {
                 onChange={(e) => setResourceType(e.target.value as 'image' | 'video')}
                 className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#8B35FF]"
               >
-                <option value="image">Image</option>
-                <option value="video">Video</option>
+                <option value="video">Video / Reel</option>
+                <option value="image">Image / Graphic</option>
               </select>
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
-              Alt Text / Title
-            </label>
-            <input
-              type="text"
-              value={altText}
-              onChange={(e) => setAltText(e.target.value)}
-              placeholder="e.g. AI Product Commercial Showcase"
-              className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                Title / Alt Text *
+              </label>
+              <input
+                type="text"
+                required
+                value={altText}
+                onChange={(e) => setAltText(e.target.value)}
+                placeholder="e.g. YouTube Long-Form Podcast Cut"
+                className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                Cover Image Thumbnail (Optional)
+              </label>
+              <input
+                type="url"
+                value={coverImageUrl}
+                onChange={(e) => setCoverImageUrl(e.target.value)}
+                placeholder="https://images.unsplash.com/... (YouTube auto-fetches HD thumb)"
+                className="w-full bg-[#080D1C] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#8B35FF]"
+              />
+            </div>
           </div>
 
           <div className="flex justify-end pt-2">
             <button
               type="submit"
               disabled={loading || !directUrl.trim()}
-              className="px-6 py-2.5 rounded-xl btn-gradient-primary text-white text-xs font-bold flex items-center space-x-2 disabled:opacity-40 transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-xl btn-gradient-primary text-white text-xs font-bold flex items-center space-x-2 disabled:opacity-40 transition-all cursor-pointer shadow-lg"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UploadCloud className="w-4 h-4" />}
-              <span>{loading ? 'Registering Asset...' : 'Save to Media Catalog'}</span>
+              <span>{loading ? 'Registering Asset...' : 'Save Video & Thumbnail to Catalog'}</span>
             </button>
           </div>
         </form>

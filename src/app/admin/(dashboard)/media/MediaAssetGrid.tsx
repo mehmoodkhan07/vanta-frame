@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteMediaAssetAction } from '@/lib/actions/adminActions';
-import { Trash2, Film, Image as ImageIcon, ExternalLink, Loader2 } from 'lucide-react';
+import { Trash2, Film, Image as ImageIcon, ExternalLink, Loader2, Play, X } from 'lucide-react';
 import { formatBytes, formatDate } from '@/lib/utils';
 
 interface MediaAssetGridProps {
@@ -11,6 +11,7 @@ interface MediaAssetGridProps {
     id: string;
     publicId: string;
     secureUrl: string;
+    posterUrl?: string | null;
     resourceType: string;
     format: string;
     bytes: number;
@@ -22,6 +23,7 @@ interface MediaAssetGridProps {
 export function MediaAssetGrid({ assets }: MediaAssetGridProps) {
   const router = useRouter();
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [activePlaybackUrl, setActivePlaybackUrl] = useState<string | null>(null);
 
   const handleDelete = async (id: string, altText: string) => {
     if (!confirm(`Delete asset "${altText}"?`)) return;
@@ -34,6 +36,25 @@ export function MediaAssetGrid({ assets }: MediaAssetGridProps) {
     router.refresh();
   };
 
+  const getThumbnail = (asset: any) => {
+    if (asset.posterUrl) return asset.posterUrl;
+    if (asset.resourceType === 'image') return asset.secureUrl;
+
+    // YouTube thumbnail fallback
+    const ytMatch = asset.secureUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+    if (ytMatch && ytMatch[1]) {
+      return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    }
+
+    // Google Drive thumbnail fallback
+    const gdriveMatch = asset.secureUrl.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || asset.secureUrl.match(/id=([a-zA-Z0-9_-]+)/);
+    if (gdriveMatch && gdriveMatch[1]) {
+      return `https://drive.google.com/thumbnail?id=${gdriveMatch[1]}&sz=w800`;
+    }
+
+    return 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80';
+  };
+
   if (assets.length === 0) {
     return (
       <div className="py-12 text-center bg-[#101728] border border-white/10 rounded-2xl text-slate-500 text-xs">
@@ -43,85 +64,134 @@ export function MediaAssetGrid({ assets }: MediaAssetGridProps) {
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-      {assets.map((asset) => (
-        <div
-          key={asset.id}
-          className="group rounded-2xl overflow-hidden bg-[#101728] border border-white/10 flex flex-col justify-between hover:border-[#5878FF]/50 transition-colors"
-        >
-          {/* Thumbnail preview */}
-          <div className="relative aspect-video w-full bg-slate-900 overflow-hidden">
-            {asset.resourceType === 'video' ? (
-              <video
-                src={asset.secureUrl}
-                className="w-full h-full object-cover"
-                muted
-                playsInline
-                preload="metadata"
-              />
-            ) : (
-              <img
-                src={asset.secureUrl}
-                alt={asset.altText}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                loading="lazy"
-              />
-            )}
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {assets.map((asset) => {
+          const thumbnail = getThumbnail(asset);
+          const isEmbedVideo = asset.secureUrl.includes('youtube.com') || asset.secureUrl.includes('drive.google.com');
 
-            {/* Type badge */}
-            <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-mono bg-black/70 text-slate-200 border border-white/10 flex items-center space-x-1">
-              {asset.resourceType === 'video' ? (
-                <>
-                  <Film className="w-3 h-3 text-[#35C7D5]" />
-                  <span>VIDEO</span>
-                </>
+          return (
+            <div
+              key={asset.id}
+              className="group rounded-2xl overflow-hidden bg-[#101728] border border-white/10 flex flex-col justify-between hover:border-[#8B35FF]/60 transition-all shadow-xl"
+            >
+              {/* Media Thumbnail Container with Video Player Trigger */}
+              <div
+                onClick={() => {
+                  if (asset.resourceType === 'video') {
+                    setActivePlaybackUrl(asset.secureUrl);
+                  }
+                }}
+                className={`relative aspect-video w-full bg-slate-950 overflow-hidden ${
+                  asset.resourceType === 'video' ? 'cursor-pointer' : ''
+                }`}
+              >
+                <img
+                  src={thumbnail}
+                  alt={asset.altText}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 brightness-90"
+                  loading="lazy"
+                />
+
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050711] via-transparent to-transparent opacity-80" />
+
+                {/* Video Play Overlay */}
+                {asset.resourceType === 'video' && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-full bg-black/60 backdrop-blur-md border border-white/30 flex items-center justify-center text-white group-hover:scale-110 group-hover:bg-[#8B35FF] transition-all shadow-xl">
+                      <Play className="w-4 h-4 fill-white ml-0.5" />
+                    </div>
+                  </div>
+                )}
+
+                {/* Type badge */}
+                <div className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-mono bg-black/80 text-white border border-white/10 flex items-center space-x-1">
+                  {asset.resourceType === 'video' ? (
+                    <>
+                      <Film className="w-3 h-3 text-[#12BFFF]" />
+                      <span>VIDEO</span>
+                    </>
+                  ) : (
+                    <>
+                      <ImageIcon className="w-3 h-3 text-[#8B35FF]" />
+                      <span>IMAGE</span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Details */}
+              <div className="p-4 space-y-3">
+                <div>
+                  <div className="text-xs font-semibold text-white line-clamp-1">{asset.altText}</div>
+                  <div className="text-[10px] font-mono text-slate-500 truncate mt-0.5">
+                    {asset.publicId}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">
+                  <span>{formatBytes(asset.bytes)}</span>
+                  <div className="flex items-center space-x-2">
+                    <a
+                      href={asset.secureUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1 text-slate-400 hover:text-white"
+                      title="Open Asset in New Tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      onClick={() => handleDelete(asset.id, asset.altText)}
+                      disabled={loadingId === asset.id}
+                      className="p-1 text-slate-500 hover:text-red-400 disabled:opacity-50"
+                      title="Delete Asset"
+                    >
+                      {loadingId === asset.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Fullscreen Video Modal Previewer */}
+      {activePlaybackUrl && (
+        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="relative w-full max-w-4xl bg-[#090D1C] rounded-3xl overflow-hidden border border-white/20 shadow-2xl p-2 sm:p-4">
+            <button
+              onClick={() => setActivePlaybackUrl(null)}
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black mt-2">
+              {activePlaybackUrl.includes('youtube.com/embed') || activePlaybackUrl.includes('drive.google.com') ? (
+                <iframe
+                  src={activePlaybackUrl}
+                  className="w-full h-full border-0"
+                  allow="autoplay; encrypted-media; fullscreen"
+                  allowFullScreen
+                />
               ) : (
-                <>
-                  <ImageIcon className="w-3 h-3 text-[#5878FF]" />
-                  <span>IMG</span>
-                </>
+                <video
+                  src={activePlaybackUrl}
+                  controls
+                  autoPlay
+                  className="w-full h-full object-contain"
+                />
               )}
             </div>
           </div>
-
-          {/* Details */}
-          <div className="p-4 space-y-3">
-            <div>
-              <div className="text-xs font-semibold text-white line-clamp-1">{asset.altText}</div>
-              <div className="text-[10px] font-mono text-slate-500 truncate mt-0.5">
-                {asset.publicId}
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">
-              <span>{formatBytes(asset.bytes)}</span>
-              <div className="flex items-center space-x-2">
-                <a
-                  href={asset.secureUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1 text-slate-400 hover:text-white"
-                  title="Open Asset in New Tab"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                <button
-                  onClick={() => handleDelete(asset.id, asset.altText)}
-                  disabled={loadingId === asset.id}
-                  className="p-1 text-slate-500 hover:text-red-400 disabled:opacity-50"
-                  title="Delete Asset"
-                >
-                  {loadingId === asset.id ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-3.5 h-3.5" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
-      ))}
-    </div>
+      )}
+    </>
   );
 }

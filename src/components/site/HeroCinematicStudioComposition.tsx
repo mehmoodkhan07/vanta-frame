@@ -101,14 +101,14 @@ export function HeroCinematicStudioComposition() {
         </div>
       </div>
 
-      {/* Floating 3D Badge 1: AI Powered (Top-Left) */}
+      {/* Floating 3D Badge 1: Coach & Creator Authority (Top-Left) */}
       <div className="absolute -top-4 sm:-top-6 left-2 sm:left-4 z-20 px-4 py-2.5 rounded-2xl glass-card-elevated border border-white/20 shadow-2xl flex items-center space-x-3 animate-float-hero">
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#8B35FF] to-[#12BFFF] flex items-center justify-center text-white shadow-md shadow-[#8B35FF]/40">
-          <Sparkles className="w-4 h-4" />
+        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-rose-500 to-[#8B35FF] flex items-center justify-center text-white shadow-md shadow-rose-500/40">
+          <Play className="w-4 h-4 fill-white text-white ml-0.5" />
         </div>
         <div>
-          <p className="text-xs font-black text-white tracking-wide">AI Powered</p>
-          <p className="text-[10px] text-slate-400 font-medium">Neural VFX Pipeline</p>
+          <p className="text-xs font-black text-white tracking-wide">YouTube &amp; Reels</p>
+          <p className="text-[10px] text-slate-300 font-medium">Coach &amp; Creator Mastery</p>
         </div>
       </div>
 

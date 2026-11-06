@@ -351,6 +351,46 @@ export async function deleteLeadAction(id: string) {
   return { success: true };
 }
 
+export async function updateLeadAction(id: string, updateData: {
+  name?: string;
+  email?: string;
+  phone?: string;
+  serviceInterest?: string;
+  budgetRange?: string;
+  projectDescription?: string;
+  status?: string;
+}) {
+  const user = await requireAuth('leads:update');
+  await connectToDatabase();
+
+  const lead = await Lead.findById(id);
+  if (!lead) return { success: false, error: 'Lead not found' };
+
+  if (updateData.name) lead.name = updateData.name;
+  if (updateData.email) lead.email = updateData.email;
+  if (updateData.phone !== undefined) lead.phone = updateData.phone;
+  if (updateData.serviceInterest) lead.serviceInterest = updateData.serviceInterest;
+  if (updateData.budgetRange) lead.budgetRange = updateData.budgetRange;
+  if (updateData.projectDescription) {
+    lead.projectDescription = updateData.projectDescription;
+    lead.message = updateData.projectDescription;
+  }
+  if (updateData.status) lead.status = updateData.status as any;
+
+  await lead.save();
+
+  await logAuditEvent({
+    action: 'leads.update',
+    actorUserId: user.id,
+    actorEmail: user.email,
+    actorRole: user.role,
+    entityType: 'Lead',
+    entityId: id,
+  });
+
+  return { success: true };
+}
+
 // -------------------------------------------------------------
 // TESTIMONIAL ACTIONS
 // -------------------------------------------------------------
@@ -377,6 +417,31 @@ export async function createTestimonialAction(formData: any) {
 
   revalidatePath('/');
   return { success: true, testimonialId: testimonial._id.toString() };
+}
+
+export async function updateTestimonialAction(id: string, formData: any) {
+  const user = await requireAuth('testimonials:manage');
+  const val = testimonialSchema.safeParse(formData);
+  if (!val.success) return { success: false, error: 'Validation failed' };
+
+  await connectToDatabase();
+  const testimonial = await Testimonial.findById(id);
+  if (!testimonial) return { success: false, error: 'Testimonial not found' };
+
+  Object.assign(testimonial, val.data);
+  await testimonial.save();
+
+  await logAuditEvent({
+    action: 'testimonials.update',
+    actorUserId: user.id,
+    actorEmail: user.email,
+    actorRole: user.role,
+    entityType: 'Testimonial',
+    entityId: id,
+  });
+
+  revalidatePath('/');
+  return { success: true };
 }
 
 export async function deleteTestimonialAction(id: string) {
@@ -442,6 +507,33 @@ export async function deleteMediaAssetAction(id: string) {
   });
 
   return { success: true };
+}
+
+// -------------------------------------------------------------
+// CONVERSATION ACTIONS
+// -------------------------------------------------------------
+
+export async function deleteConversationAction(id: string) {
+  try {
+    const user = await requireAuth('leads:delete');
+    await connectToDatabase();
+
+    const { Conversation } = await import('@/lib/db');
+    await Conversation.findByIdAndDelete(id);
+
+    await logAuditEvent({
+      action: 'conversations.delete',
+      actorUserId: user.id,
+      actorEmail: user.email,
+      actorRole: user.role,
+      entityType: 'Conversation',
+      entityId: id,
+    });
+
+    return { success: true, error: null };
+  } catch (err: any) {
+    return { success: false, error: err.message || 'Failed to delete conversation' };
+  }
 }
 
 // -------------------------------------------------------------

@@ -56,7 +56,20 @@ export default async function AdminTestimonialsPage() {
                     </span>
                   </td>
                   <td className="py-4 px-4 text-right">
-                    <TestimonialRowActions id={t._id.toString()} />
+                    <TestimonialRowActions
+                      id={t._id.toString()}
+                      testimonial={{
+                        id: t._id.toString(),
+                        name: t.name,
+                        role: t.role,
+                        company: t.company,
+                        quote: t.quote,
+                        rating: t.rating,
+                        avatarUrl: t.avatarUrl,
+                        isFeatured: t.isFeatured,
+                        status: t.status,
+                      }}
+                    />
                   </td>
                 </tr>
               ))}
