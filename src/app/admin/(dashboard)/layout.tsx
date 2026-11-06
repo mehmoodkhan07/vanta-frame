@@ -21,7 +21,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#070A14] flex text-slate-100">
+    <div className="min-h-screen bg-[#070A14] flex flex-col lg:flex-row text-slate-100 overflow-x-hidden">
       <AdminSidebar
         user={{
           name: user.name,
@@ -29,7 +29,7 @@ export default async function AdminLayout({
           role: user.role,
         }}
       />
-      <main className="flex-1 p-6 sm:p-10 overflow-y-auto max-h-screen">
+      <main className="flex-1 p-4 sm:p-6 lg:p-10 pt-16 lg:pt-10 overflow-y-auto max-h-screen w-full max-w-full overflow-x-hidden">
         {children}
       </main>
     </div>

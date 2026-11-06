@@ -5,8 +5,8 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="space-y-16 pb-24 ambient-mesh">
-      <section className="relative pt-28 pb-12 px-4 sm:px-6 lg:px-8 cyber-grid">
+    <div className="space-y-16 pb-24 ambient-mesh overflow-hidden">
+      <section className="relative pt-28 pb-12 px-4 sm:px-6 lg:px-8 cyber-grid overflow-hidden">
         <div className="max-w-4xl mx-auto space-y-4 text-center">
           <h1 className="text-4xl sm:text-5xl font-extrabold text-white tracking-tight">
             Terms &amp; Conditions

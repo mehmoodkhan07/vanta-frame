@@ -15,13 +15,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col w-full overflow-x-hidden">
       <Header />
-      <main className="flex-grow pt-20">{children}</main>
+      <main className="flex-grow pt-20 w-full overflow-x-hidden">{children}</main>
       <Footer />
       <ChatWidget />
       <LeadCaptureModal />
-    </>
+    </div>
   );
 }
 

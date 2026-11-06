@@ -34,13 +34,13 @@ export default async function WorkPage({ searchParams }: WorkPageProps) {
   ];
 
   return (
-    <div className="space-y-16 sm:space-y-24 pb-24 ambient-mesh">
+    <div className="space-y-16 sm:space-y-24 pb-24 ambient-mesh overflow-hidden">
       {/* ------------------------------------------------------------------ */}
       {/* 1. PORTFOLIO HERO                                                  */}
       {/* ------------------------------------------------------------------ */}
-      <section className="relative pt-28 pb-12 px-4 sm:px-6 lg:px-8 cyber-grid">
-        <div className="absolute top-20 left-1/4 w-[550px] h-[350px] bg-[#8B35FF]/18 blur-[160px] pointer-events-none rounded-full" />
-        <div className="absolute top-40 right-10 w-[500px] h-[400px] bg-[#12BFFF]/16 blur-[150px] pointer-events-none rounded-full" />
+      <section className="relative pt-28 pb-12 px-4 sm:px-6 lg:px-8 cyber-grid overflow-hidden">
+        <div className="absolute top-20 left-1/4 w-[550px] max-w-[90vw] h-[350px] bg-[#8B35FF]/18 blur-[160px] pointer-events-none rounded-full" />
+        <div className="absolute top-40 right-10 w-[500px] max-w-[90vw] h-[400px] bg-[#12BFFF]/16 blur-[150px] pointer-events-none rounded-full" />
 
         <div className="max-w-4xl mx-auto space-y-6 relative z-10 text-center">
           <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 backdrop-blur-md text-xs font-semibold text-slate-200">
